@@ -15,7 +15,13 @@ Wedding website (public demo): event info for guests, an RSVP form, and a dashbo
 - `npm run dev` — dev server
 - `npm run build` — type-check (`tsc -b`) + production build
 - `npm run lint` — ESLint
-- No test suite. Verify changes with `npm run build` and `npm run lint`.
+- No test suite yet. Verify changes with `npm run build` and `npm run lint`.
+
+## Testing & validation (planned, issues #16, #17)
+
+- Vitest + React Testing Library for components and logic; Firebase Emulator for security rules tests; GitHub Actions runs lint, build and tests on every PR.
+- Once set up, every bug fix gets a regression test and every new feature gets tests.
+- RSVP data is validated with one Zod schema (form + TypeScript type). The same limits must also be enforced in Firestore security rules: client-side checks can be bypassed.
 
 ## Structure
 
