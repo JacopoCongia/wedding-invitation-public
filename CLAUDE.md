@@ -1,0 +1,72 @@
+# CLAUDE.md
+
+Wedding website (public demo): event info for guests, an RSVP form, and a dashboard for the couple to see responses. Bilingual (Italian default, English).
+
+## Stack
+
+- React 19 + TypeScript (strict) + Vite 7
+- Styling: Tailwind CSS v4 via `@tailwindcss/vite` — **being replaced by CSS Modules** (see below)
+- Data: Supabase (`@supabase/supabase-js`) — **being replaced by Firebase** (see below)
+- Animations: `motion` (`motion/react`)
+- Deployed on Netlify (`netlify.toml`, publishes `dist`)
+
+## Commands
+
+- `npm run dev` — dev server
+- `npm run build` — type-check (`tsc -b`) + production build
+- `npm run lint` — ESLint
+- No test suite. Verify changes with `npm run build` and `npm run lint`.
+
+## Structure
+
+- `src/App.tsx` — switches between `login`, `guest` and `couple` views (no router; `AnimatePresence` handles transitions)
+- `src/components/` — `LoginPage` (demo buttons, no real auth), `GuestPage` (sections + `RSVP`), `CouplePage` (RSVP dashboard), `Header`, `Sidebar`, `Section`
+- `src/contexts/` + `src/hooks/` — `LanguageProvider`/`useLanguage` and `MenuProvider`/`useMenu`
+- `src/translations/{it,en}.json` — all UI text. Never hardcode strings: add the key to **both** files and use `getTranslation("section.key")`
+- `src/utils/supabaseConfig.ts`, `supabaseClient.ts` — the only data-access layer (`fetchGuests`, `addGuest`)
+- `src/types/supabase.ts` — generated Supabase types
+
+## Current data model (Supabase)
+
+Two tables: `guests` (first/last name, email, attendance, menu choice, dietary restrictions) and `plus_ones` (same fields + `guest_id`). Email must be unique per guest.
+
+Env vars (in `.env`, never committed): `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`.
+
+## Target architecture (agreed, not built yet)
+
+Tracked as GitHub issues. Build toward this; don't reintroduce what it replaces.
+
+- **Two Firebase projects**: a portfolio demo and production, same code, switched by `VITE_DEMO_MODE`. The demo keeps the "Guest View / Couple View" buttons and seeded fake data. Real guest data never goes in the demo project.
+- **Multi-wedding data model** in Firestore:
+  - `weddings/{weddingId}` — `content` (it/en text: date, venue, menu…), admin list
+  - `weddings/{weddingId}/invitations/{inviteId}` — private label (couple-only), seat limit, active flag
+  - `weddings/{weddingId}/rsvps/{inviteId}` — one RSVP per invitation
+- **Guests** get no account: one unguessable invite link each (`/i/:inviteId`). Guests type all their own details; nothing is prefilled.
+- **RSVPs are locked once submitted**: guests can create, never read, update or delete. A used link only says it's already been answered and never shows the submitted data. The couple can reset an RSVP from the admin panel.
+- **Security rules**: invitations can be read by ID but never listed; RSVP create only for an active invitation, within its seat limit, and only if none exists yet; admins read only their own wedding. Add App Check.
+- **Couple** signs in with Firebase Auth. Admin panel = RSVP dashboard + Invitations tab (create, copy link, revoke, reset RSVP). It doesn't edit wedding content.
+- **Routing**: `/i/:inviteId` and `/admin`, with a Netlify rewrite of all paths to `index.html`.
+- **Content**: UI strings stay in `src/translations/*.json`; wedding-specific text moves to Firestore. The repo is public: never commit real wedding details or guest data.
+- **No automated emails.** Confirmation emails are backlog only.
+- RSVPs include dietary restrictions (sensitive under GDPR): collect only what's needed and show a short privacy note on the form.
+
+## Planned migrations
+
+### Supabase → Firebase (Firestore)
+- Don't add new Supabase code.
+- Use the data model above, not the old `guests` / `plus_ones` tables.
+- Keep data access behind functions in `src/utils/`, not inside components.
+- The project used Firebase before commit `ff602f7` (see `src/utils/firebase.ts` and `src/utils/firestore.ts` in git history) — use that as a starting point.
+- The Postgres duplicate-email check (error code `23505`) goes away: one RSVP per invitation replaces it.
+- Known gap: the `addGuest` call in `RSVP.tsx` is commented out, so RSVPs are never saved. It should save — re-enable it against Firestore as part of this migration.
+- Update env vars, `netlify.toml` (`SECRETS_SCAN_OMIT_KEYS`) and the README when done.
+
+### Tailwind → CSS Modules
+- The approach isn't decided yet. Don't start converting components or adding `.module.css` files on your own — plan the migration with the user first.
+- Once Tailwind is fully gone, remove `tailwindcss`, `@tailwindcss/vite`, `prettier-plugin-tailwindcss`, `tailwind.config.js` and the `@import "tailwindcss"` line in `src/index.css`.
+
+## Git & PRs
+
+- Branches: `jacopocongia/<short-kebab-description>`. Never work directly on `main`.
+- PR titles and descriptions: short and plain — a one-line title and a few bullets at most. No long explanations, no headings, no checklists.
+- No Claude attribution in commits or PRs.
