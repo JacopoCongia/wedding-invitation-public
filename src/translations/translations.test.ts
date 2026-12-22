@@ -13,3 +13,10 @@ const flattenKeys = (value: object, prefix = ""): string[] =>
 test("Italian and English have the same translation keys", () => {
   expect(flattenKeys(it).sort()).toEqual(flattenKeys(en).sort());
 });
+
+test.each([
+  ["English", en],
+  ["Italian", it],
+])("the %s success message doesn't promise an email", (_, translations) => {
+  expect(translations.guest_view.rsvp_message_success).not.toMatch(/e-?mail/i);
+});

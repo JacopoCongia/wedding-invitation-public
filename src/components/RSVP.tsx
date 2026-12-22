@@ -186,8 +186,6 @@ function RSVP({ weddingId, inviteId }: RSVPProps) {
       // Set submitted state to true to show success message and hide the form
       setIsSubmitted(true);
       setIsSubmitting(false);
-
-      // ### IMPLEMENT CONFIRMATION EMAIL SERVICE ###
     }
   };
 
