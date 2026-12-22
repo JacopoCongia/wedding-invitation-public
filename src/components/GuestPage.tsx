@@ -7,12 +7,11 @@ import Section from "./Section";
 import RSVP from "./RSVP";
 
 interface GuestPageProps {
-  setLoggedInView: (view: "login" | "guest" | "couple") => void;
   weddingId: string;
   inviteId: string;
 }
 
-function GuestPage({ setLoggedInView, weddingId, inviteId }: GuestPageProps) {
+function GuestPage({ weddingId, inviteId }: GuestPageProps) {
   const { getTranslation } = useLanguage();
 
   useEffect(() => {
@@ -26,8 +25,8 @@ function GuestPage({ setLoggedInView, weddingId, inviteId }: GuestPageProps) {
       exit={{ opacity: 0 }}
       transition={{ duration: 0.4 }}
     >
-      <Header setLoggedInView={setLoggedInView} showNavigation />
-      <Sidebar setLoggedInView={setLoggedInView} />
+      <Header showNavigation />
+      <Sidebar />
       <Section
         title={getTranslation("guest_view.us_title")}
         content={[

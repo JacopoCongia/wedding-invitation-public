@@ -23,6 +23,11 @@
   "sidebar": {
     "logout": "Torna al login"
   },
+  "not_found": {
+    "title": "Pagina non trovata",
+    "message": "Controlla l'indirizzo o apri di nuovo il link del tuo invito.",
+    "start_link": "Vai alla pagina iniziale"
+  },
   "guest_view": {
     "us_title": "Noi",
     "where_and_when_title": "Dove e Quando",

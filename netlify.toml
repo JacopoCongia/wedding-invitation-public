@@ -4,3 +4,10 @@
 
 [build.environment]
   SECRETS_SCAN_OMIT_KEYS = "VITE_FIREBASE_API_KEY,VITE_FIREBASE_PROJECT_ID,VITE_FIREBASE_APP_ID"
+
+# The app picks the page from the address. Files that exist are still served as
+# they are, because this rule isn't forced.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200

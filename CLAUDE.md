@@ -7,8 +7,9 @@ Wedding website (public demo): event info for guests, an RSVP form, and a dashbo
 - React 19 + TypeScript (strict) + Vite 7
 - Styling: Tailwind CSS v4 via `@tailwindcss/vite` — **being replaced by CSS Modules** (see below)
 - Data: Firebase (Firestore), or the visitor's own browser in demo mode
+- Routing: `wouter` (tiny, enough for a few flat routes)
 - Animations: `motion` (`motion/react`)
-- Deployed on Netlify (`netlify.toml`, publishes `dist`)
+- Deployed on Netlify (`netlify.toml`, publishes `dist`, serves `index.html` for every address that isn't a file)
 
 ## Commands
 
@@ -31,26 +32,29 @@ Wedding website (public demo): event info for guests, an RSVP form, and a dashbo
 
 ## Structure
 
-- `src/App.tsx` — switches between `login`, `guest` and `couple` views (no router; `AnimatePresence` handles transitions)
-- `src/components/` — `LoginPage` (demo buttons, no real auth), `GuestPage` (sections + `RSVP`), `CouplePage` (RSVP dashboard), `Header`, `Sidebar`, `Section`
+- `src/App.tsx` — the routes, with `AnimatePresence` for the transitions: `/` (start page, demo only), `/i/:inviteId` (guests), `/admin` (couple, demo only until #8), anything else is `NotFoundPage`
+- `src/components/` — `LoginPage` (the demo's start page, no real auth), `GuestPage` (sections + `RSVP`), `CouplePage` (RSVP dashboard), `NotFoundPage`, `Header`, `Sidebar`, `Section`
 - `src/contexts/` + `src/hooks/` — `LanguageProvider`/`useLanguage` and `MenuProvider`/`useMenu`
 - `src/translations/{it,en}.json` — all UI text. Never hardcode strings: add the key to **both** files and use `getTranslation("section.key")`
 - `src/utils/rsvps.ts` — the only data access components may use (`fetchRsvps`, `sendRsvp`). It loads `demoRsvps.ts` or `firestoreRsvps.ts` (with `firebase.ts`)
+- `src/utils/site.ts` — `isDemoMode()` and `getWeddingId()`
 - `src/types/rsvp-form.tsx` — RSVP types, matching the shapes in `firestore.rules`
 
 ## Env vars
 
 Listed in `.env.example`; real values go in `.env`, never committed.
 
-- `VITE_DEMO_MODE=true` — demo mode. For now `npm run dev` and `npm run build` stop without it, because the Firestore version can't be reached from the interface until #7, #8 and #9 are done. Relax that check in `vite.config.ts` then.
+- `VITE_DEMO_MODE=true` — demo mode. For now `npm run dev` and `npm run build` stop without it, because the Firestore version isn't usable until #8 and #9 are done. Relax that check in `vite.config.ts` then, and require `VITE_WEDDING_ID` outside the demo.
 - Set it in Netlify's interface, not in `netlify.toml`: the file overrides the interface, so a real wedding site built from this repo would silently become a demo.
+- `VITE_WEDDING_ID` — which wedding the site serves. Only for the Firestore version; the demo ignores it.
 - `VITE_FIREBASE_*` — only for the Firestore version.
 
 ## Target architecture (agreed, partly built)
 
-Built: the security rules, the RSVP data layer and the demo. The rest is tracked as GitHub issues. Build toward this; don't reintroduce what it replaces.
+Built: the security rules, the RSVP data layer, the demo and the routes. The rest is tracked as GitHub issues. Build toward this; don't reintroduce what it replaces.
 
 - **One Firebase project**, for real weddings. The portfolio demo (`VITE_DEMO_MODE`) uses the same code but keeps fake data in the visitor's browser and never contacts Firebase. It keeps the "Guest View / Couple View" buttons.
+- **One site per wedding**: each wedding gets its own Netlify site from this repo, with its ID in `VITE_WEDDING_ID`. The ID isn't in the addresses, so invite links stay short.
 - **Multi-wedding data model** in Firestore:
   - `weddings/{weddingId}` — `content` (it/en text: date, venue, menu…). Readable by anyone who knows the wedding ID, so no secrets
   - `…/admins/{uid}` — one document per admin, added in the Firebase console

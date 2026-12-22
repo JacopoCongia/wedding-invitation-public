@@ -28,10 +28,7 @@ const rsvp = (id: number, overrides: Partial<Rsvp> = {}): Rsvp => ({
   ...overrides,
 });
 
-const renderPage = () =>
-  renderWithProviders(
-    <CouplePage setLoggedInView={() => {}} weddingId="ours" />,
-  );
+const renderPage = () => renderWithProviders(<CouplePage weddingId="ours" />);
 
 // The number shown in the same card as the given title
 const total = async (title: string) =>

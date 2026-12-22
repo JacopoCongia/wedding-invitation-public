@@ -23,6 +23,11 @@
   "sidebar": {
     "logout": "Back to login"
   },
+  "not_found": {
+    "title": "Page not found",
+    "message": "Check the address, or open the link in your invitation again.",
+    "start_link": "Go to the start page"
+  },
   "guest_view": {
     "us_title": "About Us",
     "where_and_when_title": "Where & When",

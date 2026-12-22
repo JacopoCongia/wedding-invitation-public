@@ -1,13 +1,11 @@
 import { useRef, useEffect } from "react";
+import { Link } from "wouter";
 import { getNavigationLinks } from "../utils/getNavigationLinks";
 import { useLanguage } from "../hooks/useLanguage";
 import { useMenu } from "../hooks/useMenu";
+import { isDemoMode } from "../utils/site";
 
-interface SidebarProps {
-  setLoggedInView: (view: "login" | "guest" | "couple") => void;
-}
-
-function Sidebar({ setLoggedInView }: SidebarProps) {
+function Sidebar() {
   // Use the custom hook to access the language context
   const { getTranslation } = useLanguage();
   const sidebarRef = useRef<HTMLDivElement>(null);
@@ -15,11 +13,8 @@ function Sidebar({ setLoggedInView }: SidebarProps) {
   // Use the custom hook to access the menu context
   const { isMenuOpen, closeMenu } = useMenu();
 
-  const handleGoBackClick = (e: React.MouseEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    setLoggedInView("login");
-    closeMenu(); // Close the menu
-  };
+  // The browser's Back button can leave the page with the menu still open
+  useEffect(() => closeMenu, [closeMenu]);
 
   const links = getNavigationLinks(getTranslation);
 
@@ -79,11 +74,13 @@ function Sidebar({ setLoggedInView }: SidebarProps) {
         }`}
       >
         {content}
-        <div
-          onClick={handleGoBackClick}
-          className="mt-10 ml-[-26px] flex cursor-pointer items-center gap-3"
-        >
-          <button aria-label="Back to login" className="cursor-pointer">
+        {/* Back to the start page, which only the demo has */}
+        {isDemoMode() && (
+          <Link
+            href="/"
+            onClick={closeMenu}
+            className="mt-10 ml-[-26px] flex items-center gap-3"
+          >
             <svg
               width="26"
               height="26"
@@ -93,16 +90,13 @@ function Sidebar({ setLoggedInView }: SidebarProps) {
               strokeWidth="2"
               strokeLinecap="round"
               strokeLinejoin="round"
-              className="text-neutral-700"
             >
               <polyline points="15 18 9 12 15 6" />
               <line x1="9" y1="12" x2="21" y2="12" />
             </svg>
-          </button>
-          <h1 className="text-neutral-700">
             {getTranslation("sidebar.logout")}
-          </h1>
-        </div>
+          </Link>
+        )}
       </div>
     </>
   );
