@@ -6,7 +6,7 @@ Wedding website (public demo): event info for guests, an RSVP form, and a dashbo
 
 - React 19 + TypeScript (strict) + Vite 7
 - Styling: Tailwind CSS v4 via `@tailwindcss/vite` — **being replaced by CSS Modules** (see below)
-- Data: Supabase (`@supabase/supabase-js`) — **being replaced by Firebase** (see below)
+- Data: Firebase (Firestore), or the visitor's own browser in demo mode
 - Animations: `motion` (`motion/react`)
 - Deployed on Netlify (`netlify.toml`, publishes `dist`)
 
@@ -16,14 +16,15 @@ Wedding website (public demo): event info for guests, an RSVP form, and a dashbo
 - `npm run build` — type-check (`tsc -b`) + production build
 - `npm run lint` — ESLint
 - `npm test` — run all tests once (`npm run test:watch` re-runs them as you edit)
-- `npm run test:rules` — test the Firestore security rules in the local emulator (needs Java 25+)
+- `npm run test:rules` — test the Firestore security rules and data layer in the local emulator (needs Java 25+)
 - Verify changes with lint, build and tests. CI (`.github/workflows/ci.yml`) runs all of these on every PR.
 
 ## Testing & validation
 
 - Vitest + React Testing Library (jsdom). Tests sit next to the code as `*.test.ts(x)`; config is in `vite.config.ts`.
 - Render components with `renderWithProviders` from `src/test/`. Tests run in English by default (`src/test/setup.ts`).
-- Mock the data layer in `src/utils/`; tests must never reach a real database.
+- Mock `src/utils/rsvps.ts` in component tests. Tests run in demo mode, so they never reach a real database.
+- The Firestore data layer is tested against the emulator with the real rules, in `tests/firestore-rsvps.test.ts`.
 - Every bug fix gets a regression test and every new feature gets tests.
 - Security rules live in `firestore.rules`, their tests in `tests/firestore-rules.test.ts`. Any rule change needs a test for what it allows and what it refuses.
 - Planned (#17): RSVP data validated with one Zod schema (form + TypeScript type). The same limits must also be enforced in Firestore security rules: client-side checks can be bypassed.
@@ -34,18 +35,20 @@ Wedding website (public demo): event info for guests, an RSVP form, and a dashbo
 - `src/components/` — `LoginPage` (demo buttons, no real auth), `GuestPage` (sections + `RSVP`), `CouplePage` (RSVP dashboard), `Header`, `Sidebar`, `Section`
 - `src/contexts/` + `src/hooks/` — `LanguageProvider`/`useLanguage` and `MenuProvider`/`useMenu`
 - `src/translations/{it,en}.json` — all UI text. Never hardcode strings: add the key to **both** files and use `getTranslation("section.key")`
-- `src/utils/supabaseConfig.ts`, `supabaseClient.ts` — the only data-access layer (`fetchGuests`, `addGuest`)
-- `src/types/supabase.ts` — generated Supabase types
+- `src/utils/rsvps.ts` — the only data access components may use (`fetchRsvps`, `sendRsvp`). It loads `demoRsvps.ts` or `firestoreRsvps.ts` (with `firebase.ts`)
+- `src/types/rsvp-form.tsx` — RSVP types, matching the shapes in `firestore.rules`
 
-## Current data model (Supabase)
+## Env vars
 
-Two tables: `guests` (first/last name, email, attendance, menu choice, dietary restrictions) and `plus_ones` (same fields + `guest_id`). Email must be unique per guest.
+Listed in `.env.example`; real values go in `.env`, never committed.
 
-Env vars (in `.env`, never committed): `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`.
+- `VITE_DEMO_MODE=true` — demo mode. For now `npm run dev` and `npm run build` stop without it, because the Firestore version can't be reached from the interface until #7, #8 and #9 are done. Relax that check in `vite.config.ts` then.
+- Set it in Netlify's interface, not in `netlify.toml`: the file overrides the interface, so a real wedding site built from this repo would silently become a demo.
+- `VITE_FIREBASE_*` — only for the Firestore version.
 
-## Target architecture (agreed, not built yet)
+## Target architecture (agreed, partly built)
 
-Tracked as GitHub issues. Build toward this; don't reintroduce what it replaces.
+Built: the security rules, the RSVP data layer and the demo. The rest is tracked as GitHub issues. Build toward this; don't reintroduce what it replaces.
 
 - **One Firebase project**, for real weddings. The portfolio demo (`VITE_DEMO_MODE`) uses the same code but keeps fake data in the visitor's browser and never contacts Firebase. It keeps the "Guest View / Couple View" buttons.
 - **Multi-wedding data model** in Firestore:
@@ -64,15 +67,6 @@ Tracked as GitHub issues. Build toward this; don't reintroduce what it replaces.
 - RSVPs include dietary restrictions (sensitive under GDPR): collect only what's needed and show a short privacy note on the form.
 
 ## Planned migrations
-
-### Supabase → Firebase (Firestore)
-- Don't add new Supabase code.
-- Use the data model above, not the old `guests` / `plus_ones` tables.
-- Keep data access behind functions in `src/utils/`, not inside components.
-- The project used Firebase before commit `ff602f7` (see `src/utils/firebase.ts` and `src/utils/firestore.ts` in git history) — use that as a starting point.
-- The Postgres duplicate-email check (error code `23505`) goes away: one RSVP per invitation replaces it.
-- Known gap: the `addGuest` call in `RSVP.tsx` is commented out, so RSVPs are never saved. It should save — re-enable it against Firestore as part of this migration.
-- Update env vars, `netlify.toml` (`SECRETS_SCAN_OMIT_KEYS`) and the README when done.
 
 ### Tailwind → CSS Modules
 - The approach isn't decided yet. Don't start converting components or adding `.module.css` files on your own — plan the migration with the user first.

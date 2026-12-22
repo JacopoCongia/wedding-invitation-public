@@ -2,38 +2,33 @@ import { useState, useEffect } from "react";
 import { motion } from "motion/react";
 import Header from "./Header";
 import { useLanguage } from "../hooks/useLanguage";
-import { fetchGuests } from "../utils/supabaseClient";
+import { fetchRsvps } from "../utils/rsvps";
 import { firstLetterUppercase } from "../utils/firstLetterUppercase";
 
-import { type Database } from "../types/supabase";
-type PlusOneRow = Database["public"]["Tables"]["plus_ones"]["Row"];
-type GuestRowWithPlusOnes = Database["public"]["Tables"]["guests"]["Row"] & {
-  plus_ones: PlusOneRow[];
-};
+import { type Rsvp } from "../types/rsvp-form";
+
 // Define the types for the CouplePage component
 interface CouplePageProps {
   setLoggedInView: (view: "login" | "guest" | "couple") => void;
+  weddingId: string;
 }
 
-function CouplePage({ setLoggedInView }: CouplePageProps) {
+function CouplePage({ setLoggedInView, weddingId }: CouplePageProps) {
   const { getTranslation } = useLanguage();
-  const [rsvps, setRsvps] = useState<GuestRowWithPlusOnes[]>([]);
+  const [rsvps, setRsvps] = useState<Rsvp[]>([]);
   const [loading, setLoading] = useState(true);
   const [hasError, setHasError] = useState(false);
 
   useEffect(() => {
-    // Function to fetch RSVPs from Supabase
-    const loadGuests = async () => {
+    const loadRsvps = async () => {
       try {
-        const fetchedGuests = await fetchGuests();
-        setLoading(true);
-        // Sort by createdAt descending (newest first)
-        const sortedGuests = [...fetchedGuests].sort((a, b) => {
-          const aTime = a.created_at ? a.created_at : a.created_at;
-          const bTime = b.created_at ? b.created_at : b.created_at;
-          return bTime - aTime;
-        });
-        setRsvps(sortedGuests);
+        const fetchedRsvps = await fetchRsvps(weddingId);
+        // Newest first
+        setRsvps(
+          [...fetchedRsvps].sort(
+            (a, b) => b.submittedAt.getTime() - a.submittedAt.getTime(),
+          ),
+        );
         setHasError(false);
       } catch (err) {
         console.error("Failed to fetch RSVPs:", err);
@@ -43,18 +38,18 @@ function CouplePage({ setLoggedInView }: CouplePageProps) {
       }
     };
 
-    loadGuests();
-  }, []);
+    loadRsvps();
+  }, [weddingId]);
 
   // The database stores "regular"/"vegetarian"; show them in the current language
-  const getMenuLabel = (menuChoice: string | null) => {
-    switch (menuChoice?.toLowerCase()) {
+  const getMenuLabel = (menu: string) => {
+    switch (menu) {
       case "regular":
         return getTranslation("guest_view.rsvp_regular_label");
       case "vegetarian":
         return getTranslation("guest_view.rsvp_vegetarian_label");
       default:
-        return firstLetterUppercase(menuChoice ?? "");
+        return firstLetterUppercase(menu);
     }
   };
 
@@ -98,7 +93,7 @@ function CouplePage({ setLoggedInView }: CouplePageProps) {
                 <p className="text-3xl font-bold">
                   {rsvps.reduce((total, rsvp) => {
                     if (rsvp.attendance) {
-                      return total + 1 + rsvp.plus_ones.length;
+                      return total + 1 + rsvp.plusOnes.length;
                     }
                     return total;
                   }, 0)}
@@ -111,9 +106,9 @@ function CouplePage({ setLoggedInView }: CouplePageProps) {
                 </h3>
                 <p className="text-3xl font-bold">
                   {rsvps.reduce((total, rsvp) => {
-                    const mainReg = rsvp.menu_choice === "regular" ? 1 : 0;
-                    const plusReg = rsvp.plus_ones.filter(
-                      (p) => p.menu_choice === "regular",
+                    const mainReg = rsvp.menu === "regular" ? 1 : 0;
+                    const plusReg = rsvp.plusOnes.filter(
+                      (p) => p.menu === "regular",
                     ).length;
                     return total + mainReg + plusReg;
                   }, 0)}
@@ -126,10 +121,9 @@ function CouplePage({ setLoggedInView }: CouplePageProps) {
                 </h3>
                 <p className="text-3xl font-bold">
                   {rsvps.reduce((total, rsvp) => {
-                    const mainVeg =
-                      rsvp.menu_choice?.toLowerCase() === "vegetarian" ? 1 : 0;
-                    const plusVeg = rsvp.plus_ones.filter(
-                      (p) => p.menu_choice?.toLowerCase() === "vegetarian",
+                    const mainVeg = rsvp.menu === "vegetarian" ? 1 : 0;
+                    const plusVeg = rsvp.plusOnes.filter(
+                      (p) => p.menu === "vegetarian",
                     ).length;
                     return total + mainVeg + plusVeg;
                   }, 0)}
@@ -180,11 +174,11 @@ function CouplePage({ setLoggedInView }: CouplePageProps) {
                       >
                         {/* Name */}
                         <td className="border-b border-neutral-100 px-4 py-3">
-                          {firstLetterUppercase(rsvp.first_name ?? "")}
+                          {firstLetterUppercase(rsvp.firstName)}
                         </td>
                         {/* Last Name */}
                         <td className="border-b border-neutral-100 px-4 py-3">
-                          {firstLetterUppercase(rsvp.last_name ?? "")}
+                          {firstLetterUppercase(rsvp.lastName)}
                         </td>
                         {/* Email */}
                         <td className="border-b border-neutral-100 px-4 py-3">
@@ -206,58 +200,53 @@ function CouplePage({ setLoggedInView }: CouplePageProps) {
                         </td>
                         {/* Menu */}
                         <td className="border-b border-neutral-100 px-4 py-3">
-                          {rsvp.menu_choice && (
+                          {rsvp.menu && (
                             <span
                               className={`rounded-full px-2 py-1 text-xs font-medium ${
-                                rsvp.menu_choice.toLowerCase() === "vegetarian"
+                                rsvp.menu === "vegetarian"
                                   ? "bg-green-100 text-green-800"
                                   : "bg-blue-100 text-blue-800"
                               }`}
                             >
-                              {getMenuLabel(rsvp.menu_choice)}
+                              {getMenuLabel(rsvp.menu)}
                             </span>
                           )}
                         </td>
                         <td className="border-b border-neutral-100 px-4 py-3">
-                          {rsvp.menu_choice && rsvp.dietary_restrictions && (
+                          {rsvp.menu && rsvp.dietaryRestrictions && (
                             <span className="font-regular text-[0.9rem]">
-                              {firstLetterUppercase(rsvp.dietary_restrictions)}
+                              {firstLetterUppercase(rsvp.dietaryRestrictions)}
                             </span>
                           )}
                         </td>
                         {/* Plus Ones */}
                         <td className="border-b border-neutral-100 px-4 py-3">
-                          {rsvp.plus_ones.length > 0 ? (
+                          {rsvp.plusOnes.length > 0 ? (
                             <div className="space-y-3">
-                              {rsvp.plus_ones.map((plusOne, idx) => (
+                              {rsvp.plusOnes.map((plusOne, idx) => (
                                 <div key={idx} className="text-sm">
                                   {/* Plus One Name and Last Name */}
                                   <span className="font-medium">
-                                    {firstLetterUppercase(
-                                      plusOne.first_name ?? "",
-                                    )}{" "}
-                                    {firstLetterUppercase(
-                                      plusOne.last_name ?? "",
-                                    )}
+                                    {firstLetterUppercase(plusOne.firstName)}{" "}
+                                    {firstLetterUppercase(plusOne.lastName)}
                                   </span>
                                   {/* Plus One Menu */}
                                   <span
                                     className={`ml-2 rounded-full px-2 py-1 text-xs ${
-                                      plusOne.menu_choice?.toLowerCase() ===
-                                      "vegetarian"
+                                      plusOne.menu === "vegetarian"
                                         ? "bg-green-100 text-green-800"
                                         : "bg-blue-100 text-blue-800"
                                     }`}
                                   >
-                                    {getMenuLabel(plusOne.menu_choice)}
+                                    {getMenuLabel(plusOne.menu)}
                                   </span>
                                   {/* Plus One Dietary Restrictions */}
                                   <span>
-                                    {plusOne.dietary_restrictions && (
+                                    {plusOne.dietaryRestrictions && (
                                       <span className="font-regular ml-2 text-[0.8rem]">
                                         (
                                         {firstLetterUppercase(
-                                          plusOne.dietary_restrictions,
+                                          plusOne.dietaryRestrictions,
                                         )}
                                         )
                                       </span>

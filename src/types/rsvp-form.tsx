@@ -14,3 +14,9 @@ interface PlusOne {
   menu: string;
   dietaryRestrictions: string;
 }
+
+// An RSVP that has been sent, as shown in the couple's dashboard
+export interface Rsvp extends FormState {
+  id: string;
+  submittedAt: Date;
+}

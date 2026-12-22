@@ -1,11 +1,16 @@
 import { useState } from "react";
 import { motion } from "motion/react";
 import { useLanguage } from "../hooks/useLanguage";
-// import { addGuest } from "../utils/supabaseClient";
+import { sendRsvp } from "../utils/rsvps";
 
 import { type FormState } from "../types/rsvp-form";
 
-function RSVP() {
+interface RSVPProps {
+  weddingId: string;
+  inviteId: string;
+}
+
+function RSVP({ weddingId, inviteId }: RSVPProps) {
   const { getTranslation } = useLanguage();
 
   const [form, setForm] = useState<FormState>({
@@ -21,6 +26,7 @@ function RSVP() {
   const [hasTriedSubmit, setHasTriedSubmit] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
+  const [hasFailed, setHasFailed] = useState(false);
 
   const plusOnesRadios = [
     { id: "plusOnes-0", name: "plusOnes", value: 0 },
@@ -154,20 +160,17 @@ function RSVP() {
     // If there are no errors, proceed with submission
     if (Object.keys(validateForm()).length === 0) {
       setIsSubmitting(true);
+      setHasFailed(false);
 
-      // const { data, error } = await addGuest(form);
-      // if (error) {
-      //   if (error.code === "23505") {
-      //     // Duplicate email error
-      //     setErrors({
-      //       email: getTranslation("guest_view.rsvp_validation_email_used"),
-      //     });
-      //   }
-      //   console.error("Submission failed:", error.code, error.message);
-      //   // alert("There was an error submitting your RSVP. Please try again.");
-      //   setIsSubmitting(false);
-      //   return;
-      // }
+      try {
+        await sendRsvp(form, weddingId, inviteId);
+      } catch (err) {
+        // Keep what the guest typed, so they can try again
+        console.error("Failed to send the RSVP:", err);
+        setHasFailed(true);
+        setIsSubmitting(false);
+        return;
+      }
 
       // Reset the form after successful submission
       setForm({
@@ -551,6 +554,12 @@ function RSVP() {
             ))}
             {/* End of plus ones selection */}
           </div>
+        )}
+
+        {hasFailed && (
+          <p role="alert" className="mt-4 text-red-500">
+            {getTranslation("guest_view.rsvp_error")}
+          </p>
         )}
 
         {/* Submit Form Button */}
