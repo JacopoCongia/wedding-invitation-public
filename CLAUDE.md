@@ -16,7 +16,8 @@ Wedding website (public demo): event info for guests, an RSVP form, and a dashbo
 - `npm run build` — type-check (`tsc -b`) + production build
 - `npm run lint` — ESLint
 - `npm test` — run all tests once (`npm run test:watch` re-runs them as you edit)
-- Verify changes with lint, build and tests. CI (`.github/workflows/ci.yml`) runs all three on every PR.
+- `npm run test:rules` — test the Firestore security rules in the local emulator (needs Java 25+)
+- Verify changes with lint, build and tests. CI (`.github/workflows/ci.yml`) runs all of these on every PR.
 
 ## Testing & validation
 
@@ -24,7 +25,7 @@ Wedding website (public demo): event info for guests, an RSVP form, and a dashbo
 - Render components with `renderWithProviders` from `src/test/`. Tests run in English by default (`src/test/setup.ts`).
 - Mock the data layer in `src/utils/`; tests must never reach a real database.
 - Every bug fix gets a regression test and every new feature gets tests.
-- Planned (#6): Firestore security rules tests with the Firebase Emulator.
+- Security rules live in `firestore.rules`, their tests in `tests/firestore-rules.test.ts`. Any rule change needs a test for what it allows and what it refuses.
 - Planned (#17): RSVP data validated with one Zod schema (form + TypeScript type). The same limits must also be enforced in Firestore security rules: client-side checks can be bypassed.
 
 ## Structure
@@ -46,13 +47,15 @@ Env vars (in `.env`, never committed): `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLI
 
 Tracked as GitHub issues. Build toward this; don't reintroduce what it replaces.
 
-- **Two Firebase projects**: a portfolio demo and production, same code, switched by `VITE_DEMO_MODE`. The demo keeps the "Guest View / Couple View" buttons and seeded fake data. Real guest data never goes in the demo project.
+- **One Firebase project**, for real weddings. The portfolio demo (`VITE_DEMO_MODE`) uses the same code but keeps fake data in the visitor's browser and never contacts Firebase. It keeps the "Guest View / Couple View" buttons.
 - **Multi-wedding data model** in Firestore:
-  - `weddings/{weddingId}` — `content` (it/en text: date, venue, menu…), admin list
-  - `weddings/{weddingId}/invitations/{inviteId}` — private label (couple-only), seat limit, active flag
-  - `weddings/{weddingId}/rsvps/{inviteId}` — one RSVP per invitation
+  - `weddings/{weddingId}` — `content` (it/en text: date, venue, menu…). Readable by anyone who knows the wedding ID, so no secrets
+  - `…/admins/{uid}` — one document per admin, added in the Firebase console
+  - `…/invitations/{inviteId}` — `maxGuests` (1–6), `active`, `answered`, `createdAt`. Guests can read this document, so nothing private goes in it
+  - `…/invitationLabels/{inviteId}` — the couple's private label
+  - `…/rsvps/{inviteId}` — one RSVP per invitation
 - **Guests** get no account: one unguessable invite link each (`/i/:inviteId`). Guests type all their own details; nothing is prefilled.
-- **RSVPs are locked once submitted**: guests can create, never read, update or delete. A used link only says it's already been answered and never shows the submitted data. The couple can reset an RSVP from the admin panel.
+- **RSVPs are locked once submitted**: guests can create, never read, update or delete. A used link only says it's already been answered and never shows the submitted data. The couple can reset an RSVP from the admin panel. Sending writes the RSVP and `answered: true` in one batch; resetting deletes the RSVP and sets `answered: false` in one batch. The rules refuse either half alone.
 - **Security rules**: invitations can be read by ID but never listed; RSVP create only for an active invitation, within its seat limit, and only if none exists yet; admins read only their own wedding. Add App Check.
 - **Couple** signs in with Firebase Auth. Admin panel = RSVP dashboard + Invitations tab (create, copy link, revoke, reset RSVP). It doesn't edit wedding content.
 - **Routing**: `/i/:inviteId` and `/admin`, with a Netlify rewrite of all paths to `index.html`.
