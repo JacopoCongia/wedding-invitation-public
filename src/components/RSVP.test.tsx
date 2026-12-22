@@ -1,6 +1,6 @@
-import { screen } from "@testing-library/react";
+import { act, fireEvent, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, expect, test } from "vitest";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { renderWithProviders } from "../test/renderWithProviders";
 import RSVP from "./RSVP";
 
@@ -18,6 +18,10 @@ const successMessage = () =>
 
 beforeEach(() => {
   renderWithProviders(<RSVP />);
+});
+
+afterEach(() => {
+  vi.useRealTimers();
 });
 
 test("shows every required-field error on an empty form", async () => {
@@ -91,4 +95,31 @@ test("changing the number of plus ones adds and removes their fields", async () 
   expect(screen.getAllByRole("heading", { name: /Plus One/ })).toHaveLength(3);
   await userEvent.click(screen.getByLabelText("1"));
   expect(screen.getAllByRole("heading", { name: /Plus One/ })).toHaveLength(1);
+});
+
+test("an error stays until the field is fixed", () => {
+  vi.useFakeTimers();
+  fireEvent.click(screen.getByRole("button", { name: "Submit RSVP" }));
+  act(() => vi.advanceTimersByTime(60_000));
+  expect(screen.getByText("First name is required.")).toBeInTheDocument();
+
+  fireEvent.change(screen.getByLabelText("First name is required."), {
+    target: { value: "Ada" },
+  });
+  expect(screen.queryByText("First name is required.")).not.toBeInTheDocument();
+  expect(screen.getByText("Last name is required.")).toBeInTheDocument();
+});
+
+test("answering No clears the menu, dietary restrictions and plus ones", async () => {
+  await userEvent.click(screen.getByLabelText("Yes"));
+  await userEvent.click(screen.getByLabelText("Regular"));
+  await userEvent.type(screen.getByLabelText("Dietary Restrictions"), "Nuts");
+  await userEvent.click(screen.getByLabelText("2"));
+
+  await userEvent.click(screen.getByLabelText("No"));
+  await userEvent.click(screen.getByLabelText("Yes"));
+
+  expect(screen.getByLabelText("Regular")).not.toBeChecked();
+  expect(screen.getByLabelText("Dietary Restrictions")).toHaveValue("");
+  expect(screen.getByLabelText("0")).toBeChecked();
 });

@@ -67,3 +67,28 @@ test("shows an error when loading fails", async () => {
   renderPage();
   expect(await screen.findByText("Failed to load RSVPs")).toBeInTheDocument();
 });
+
+test("shows the whole table in Italian when Italian is selected", async () => {
+  localStorage.setItem("selectedLanguage", "it");
+  vi.mocked(fetchGuests).mockResolvedValue([
+    guest(1, { plus_ones: [plusOne(1, "vegetarian")] }),
+    guest(2, { attendance: false, menu_choice: "" }),
+  ]);
+  renderPage();
+
+  expect(await screen.findByText("✓ Sì")).toBeInTheDocument();
+  expect(screen.getByText("✗ No")).toBeInTheDocument();
+  expect(screen.getByText("Normale")).toBeInTheDocument();
+  expect(screen.getByText("Vegetariano")).toBeInTheDocument();
+  expect(screen.getByText("Nessuno")).toBeInTheDocument();
+});
+
+test("shows the loading error in Italian when Italian is selected", async () => {
+  localStorage.setItem("selectedLanguage", "it");
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  vi.mocked(fetchGuests).mockRejectedValue(new Error("offline"));
+  renderPage();
+  expect(
+    await screen.findByText("Impossibile caricare le conferme"),
+  ).toBeInTheDocument();
+});

@@ -3,10 +3,9 @@ import { useLanguage } from "../hooks/useLanguage";
 
 interface LoginPageProps {
   onLogin: (role: "guest" | "couple") => void;
-  errorMessage: string;
 }
 
-function LoginPage({ onLogin, errorMessage }: LoginPageProps) {
+function LoginPage({ onLogin }: LoginPageProps) {
   // Use the custom hook to get translation function and language state from context
   const { getTranslation, setLanguage } = useLanguage();
 
@@ -66,9 +65,6 @@ function LoginPage({ onLogin, errorMessage }: LoginPageProps) {
               {getTranslation("login.couple_button")}
             </motion.button>
           </div>
-          {errorMessage && (
-            <p className="font-[500] text-red-600">{errorMessage}</p>
-          )}
         </div>
       </motion.div>
     </>

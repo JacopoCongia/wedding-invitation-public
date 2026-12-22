@@ -1,6 +1,6 @@
 {
   "general": {
-    "yes": "Si",
+    "yes": "Sì",
     "no": "No",
     "first_name": "Nome",
     "last_name": "Cognome",
@@ -11,8 +11,7 @@
     "welcome_title": "Benvenuti al Nostro Matrimonio!",
     "password_prompt": "Seleziona un'opzione per procedere.",
     "guest_button": "Entra come Ospite",
-    "couple_button": "Entra come Coppia",
-    "incorrect_password": "Password errata. Riprova."
+    "couple_button": "Entra come Coppia"
   },
   "header": {
     "us": "Noi",
@@ -70,6 +69,7 @@
     "total_regular_meals": "Totale Pasti Normali",
     "total_vegetarian_meals": "Totale Pasti Vegetariani",
     "no_rsvps": "Nessuna conferma al momento :(",
+    "load_error": "Impossibile caricare le conferme",
     "guest_list": "Lista Ospiti",
     "plus_one_column": "Accompagnatori",
     "menu_column": "Menù",

@@ -19,7 +19,7 @@ function CouplePage({ setLoggedInView }: CouplePageProps) {
   const { getTranslation } = useLanguage();
   const [rsvps, setRsvps] = useState<GuestRowWithPlusOnes[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [hasError, setHasError] = useState(false);
 
   useEffect(() => {
     // Function to fetch RSVPs from Supabase
@@ -34,10 +34,10 @@ function CouplePage({ setLoggedInView }: CouplePageProps) {
           return bTime - aTime;
         });
         setRsvps(sortedGuests);
-        setError(null);
+        setHasError(false);
       } catch (err) {
         console.error("Failed to fetch RSVPs:", err);
-        setError("Failed to load RSVPs");
+        setHasError(true);
       } finally {
         setLoading(false);
       }
@@ -45,6 +45,18 @@ function CouplePage({ setLoggedInView }: CouplePageProps) {
 
     loadGuests();
   }, []);
+
+  // The database stores "regular"/"vegetarian"; show them in the current language
+  const getMenuLabel = (menuChoice: string | null) => {
+    switch (menuChoice?.toLowerCase()) {
+      case "regular":
+        return getTranslation("guest_view.rsvp_regular_label");
+      case "vegetarian":
+        return getTranslation("guest_view.rsvp_vegetarian_label");
+      default:
+        return firstLetterUppercase(menuChoice ?? "");
+    }
+  };
 
   return (
     <motion.div
@@ -61,9 +73,13 @@ function CouplePage({ setLoggedInView }: CouplePageProps) {
 
         {loading && <p>{getTranslation("general.loading")}</p>}
 
-        {error && <p className="text-red-500">{error}</p>}
+        {hasError && (
+          <p className="text-red-500">
+            {getTranslation("couple_view.load_error")}
+          </p>
+        )}
 
-        {!loading && !error && (
+        {!loading && !hasError && (
           <div>
             {/* Stats for nerds */}
             <div className="mb-6 grid grid-cols-1 gap-4 min-[600px]:grid-cols-2 min-[1200px]:grid-cols-4">
@@ -183,7 +199,9 @@ function CouplePage({ setLoggedInView }: CouplePageProps) {
                                 : "bg-red-100 text-red-800"
                             }`}
                           >
-                            {rsvp.attendance ? "✓ Yes" : "✗ No"}
+                            {rsvp.attendance
+                              ? `✓ ${getTranslation("general.yes")}`
+                              : `✗ ${getTranslation("general.no")}`}
                           </span>
                         </td>
                         {/* Menu */}
@@ -196,7 +214,7 @@ function CouplePage({ setLoggedInView }: CouplePageProps) {
                                   : "bg-blue-100 text-blue-800"
                               }`}
                             >
-                              {firstLetterUppercase(rsvp.menu_choice)}
+                              {getMenuLabel(rsvp.menu_choice)}
                             </span>
                           )}
                         </td>
@@ -231,9 +249,7 @@ function CouplePage({ setLoggedInView }: CouplePageProps) {
                                         : "bg-blue-100 text-blue-800"
                                     }`}
                                   >
-                                    {firstLetterUppercase(
-                                      plusOne.menu_choice ?? "",
-                                    )}
+                                    {getMenuLabel(plusOne.menu_choice)}
                                   </span>
                                   {/* Plus One Dietary Restrictions */}
                                   <span>
@@ -251,7 +267,9 @@ function CouplePage({ setLoggedInView }: CouplePageProps) {
                               ))}
                             </div>
                           ) : (
-                            <span className="text-sm text-gray-400">None</span>
+                            <span className="text-sm text-gray-400">
+                              {getTranslation("guest_view.rsvp_selection_none")}
+                            </span>
                           )}
                         </td>
                       </tr>

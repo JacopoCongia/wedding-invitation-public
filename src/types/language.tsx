@@ -4,7 +4,6 @@ export interface TranslationStructure {
     password_prompt: string;
     password_placeholder: string;
     enter_button: string;
-    incorrect_password: string;
   };
   header: {
     about_us: string;
