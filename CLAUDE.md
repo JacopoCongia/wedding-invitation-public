@@ -15,13 +15,17 @@ Wedding website (public demo): event info for guests, an RSVP form, and a dashbo
 - `npm run dev` — dev server
 - `npm run build` — type-check (`tsc -b`) + production build
 - `npm run lint` — ESLint
-- No test suite yet. Verify changes with `npm run build` and `npm run lint`.
+- `npm test` — run all tests once (`npm run test:watch` re-runs them as you edit)
+- Verify changes with lint, build and tests. CI (`.github/workflows/ci.yml`) runs all three on every PR.
 
-## Testing & validation (planned, issues #16, #17)
+## Testing & validation
 
-- Vitest + React Testing Library for components and logic; Firebase Emulator for security rules tests; GitHub Actions runs lint, build and tests on every PR.
-- Once set up, every bug fix gets a regression test and every new feature gets tests.
-- RSVP data is validated with one Zod schema (form + TypeScript type). The same limits must also be enforced in Firestore security rules: client-side checks can be bypassed.
+- Vitest + React Testing Library (jsdom). Tests sit next to the code as `*.test.ts(x)`; config is in `vite.config.ts`.
+- Render components with `renderWithProviders` from `src/test/`. Tests run in English by default (`src/test/setup.ts`).
+- Mock the data layer in `src/utils/`; tests must never reach a real database.
+- Every bug fix gets a regression test and every new feature gets tests.
+- Planned (#6): Firestore security rules tests with the Firebase Emulator.
+- Planned (#17): RSVP data validated with one Zod schema (form + TypeScript type). The same limits must also be enforced in Firestore security rules: client-side checks can be bypassed.
 
 ## Structure
 
