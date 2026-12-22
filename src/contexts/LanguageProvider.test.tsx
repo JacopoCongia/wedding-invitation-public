@@ -1,6 +1,6 @@
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 import { useLanguage } from "../hooks/useLanguage";
 import { renderWithProviders } from "../test/renderWithProviders";
 
@@ -43,4 +43,15 @@ test("switches language and remembers the choice", async () => {
   await userEvent.click(screen.getByRole("button", { name: "Italian" }));
   expect(screen.getByTestId("text")).toHaveTextContent("Nome");
   expect(localStorage.getItem("selectedLanguage")).toBe("it");
+});
+
+test("still works when the browser blocks storage", async () => {
+  for (const method of ["getItem", "setItem"] as const) {
+    vi.spyOn(Storage.prototype, method).mockImplementation(() => {
+      throw new DOMException("Storage is blocked", "SecurityError");
+    });
+  }
+  renderWithProviders(<Probe translationKey="general.first_name" />);
+  await userEvent.click(screen.getByRole("button", { name: "Italian" }));
+  expect(screen.getByTestId("text")).toHaveTextContent("Nome");
 });

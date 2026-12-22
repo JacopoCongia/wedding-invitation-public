@@ -46,7 +46,6 @@
     "rsvp_validation_lastname": "Il cognome è obbligatorio.",
     "rsvp_validation_email": "È richiesta un'email valida.",
     "rsvp_validation_email_invalid": "Inserisci un indirizzo email valido.",
-    "rsvp_validation_email_used": "Questa email è già stata utilizzata per confermare la presenza, per favore scegline un'altra.",
     "rsvp_validation_attendance": "Seleziona se parteciperai.",
     "rsvp_validation_menu": "Seleziona una preferenza per il menù.",
     "submit_rsvp": "Invia Conferma",

@@ -13,7 +13,6 @@
     "test:rules": "npx --yes firebase-tools@16.0.1 emulators:exec --only firestore --project demo-wedding \"vitest run --config vitest.rules.config.ts\""
   },
   "dependencies": {
-    "@supabase/supabase-js": "^2.56.0",
     "@tailwindcss/vite": "^4.1.11",
     "firebase": "^13.5.1",
     "motion": "^12.23.26",

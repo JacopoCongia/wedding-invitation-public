@@ -1,51 +1,51 @@
 import { screen } from "@testing-library/react";
 import { beforeEach, expect, test, vi } from "vitest";
 import { renderWithProviders } from "../test/renderWithProviders";
-import { fetchGuests } from "../utils/supabaseClient";
+import { type Rsvp } from "../types/rsvp-form";
+import { fetchRsvps } from "../utils/rsvps";
 import CouplePage from "./CouplePage";
 
 // Replace the data layer so tests never reach a real database
-vi.mock("../utils/supabaseClient", () => ({ fetchGuests: vi.fn() }));
+vi.mock("../utils/rsvps", () => ({ fetchRsvps: vi.fn() }));
 
-const plusOne = (id: number, menu: string) => ({
-  id,
-  guest_id: 1,
-  created_at: "2026-01-01T10:00:00Z",
-  first_name: `plus${id}`,
-  last_name: "test",
-  menu_choice: menu,
-  dietary_restrictions: null,
+const plusOne = (menu: string) => ({
+  firstName: "plus",
+  lastName: "test",
+  menu,
+  dietaryRestrictions: "",
 });
 
-const guest = (id: number, overrides: object = {}) => ({
-  id,
-  created_at: "2026-01-01T10:00:00Z",
-  first_name: `guest${id}`,
-  last_name: "test",
+const rsvp = (id: number, overrides: Partial<Rsvp> = {}): Rsvp => ({
+  id: `invite-${id}`,
+  submittedAt: new Date("2026-01-01T10:00:00Z"),
+  firstName: `guest${id}`,
+  lastName: "test",
   email: `guest${id}@example.com`,
   attendance: true,
-  menu_choice: "regular",
-  dietary_restrictions: null,
-  plus_ones: [],
+  menu: "regular",
+  dietaryRestrictions: "",
+  plusOnes: [],
   ...overrides,
 });
 
 const renderPage = () =>
-  renderWithProviders(<CouplePage setLoggedInView={() => {}} />);
+  renderWithProviders(
+    <CouplePage setLoggedInView={() => {}} weddingId="ours" />,
+  );
 
 // The number shown in the same card as the given title
 const total = async (title: string) =>
   (await screen.findByRole("heading", { name: title })).nextElementSibling;
 
 beforeEach(() => {
-  vi.mocked(fetchGuests).mockReset();
+  vi.mocked(fetchRsvps).mockReset();
 });
 
 test("adds up guests and meals, plus ones included", async () => {
-  vi.mocked(fetchGuests).mockResolvedValue([
-    guest(1, { plus_ones: [plusOne(1, "vegetarian"), plusOne(2, "regular")] }),
-    guest(2, { menu_choice: "vegetarian" }),
-    guest(3, { attendance: false, menu_choice: "" }),
+  vi.mocked(fetchRsvps).mockResolvedValue([
+    rsvp(1, { plusOnes: [plusOne("vegetarian"), plusOne("regular")] }),
+    rsvp(2, { menu: "vegetarian" }),
+    rsvp(3, { attendance: false, menu: "" }),
   ]);
   renderPage();
 
@@ -55,24 +55,41 @@ test("adds up guests and meals, plus ones included", async () => {
   expect(await total("Total Vegetarian Meals")).toHaveTextContent(/^2$/);
 });
 
+test("lists the newest RSVP first", async () => {
+  vi.mocked(fetchRsvps).mockResolvedValue([
+    rsvp(1, { submittedAt: new Date("2026-01-02T10:00:00Z") }),
+    rsvp(2, { submittedAt: new Date("2026-01-10T10:00:00Z") }),
+    rsvp(3, { submittedAt: new Date("2025-12-31T10:00:00Z") }),
+  ]);
+  renderPage();
+
+  const emails = await screen.findAllByText(/@example\.com$/);
+  expect(emails.map((cell) => cell.textContent)).toEqual([
+    "guest2@example.com",
+    "guest1@example.com",
+    "guest3@example.com",
+  ]);
+  expect(fetchRsvps).toHaveBeenCalledWith("ours");
+});
+
 test("shows a message when there are no RSVPs", async () => {
-  vi.mocked(fetchGuests).mockResolvedValue([]);
+  vi.mocked(fetchRsvps).mockResolvedValue([]);
   renderPage();
   expect(await screen.findByText("No RSVPs yet :(")).toBeInTheDocument();
 });
 
 test("shows an error when loading fails", async () => {
   vi.spyOn(console, "error").mockImplementation(() => {});
-  vi.mocked(fetchGuests).mockRejectedValue(new Error("offline"));
+  vi.mocked(fetchRsvps).mockRejectedValue(new Error("offline"));
   renderPage();
   expect(await screen.findByText("Failed to load RSVPs")).toBeInTheDocument();
 });
 
 test("shows the whole table in Italian when Italian is selected", async () => {
   localStorage.setItem("selectedLanguage", "it");
-  vi.mocked(fetchGuests).mockResolvedValue([
-    guest(1, { plus_ones: [plusOne(1, "vegetarian")] }),
-    guest(2, { attendance: false, menu_choice: "" }),
+  vi.mocked(fetchRsvps).mockResolvedValue([
+    rsvp(1, { plusOnes: [plusOne("vegetarian")] }),
+    rsvp(2, { attendance: false, menu: "" }),
   ]);
   renderPage();
 
@@ -86,7 +103,7 @@ test("shows the whole table in Italian when Italian is selected", async () => {
 test("shows the loading error in Italian when Italian is selected", async () => {
   localStorage.setItem("selectedLanguage", "it");
   vi.spyOn(console, "error").mockImplementation(() => {});
-  vi.mocked(fetchGuests).mockRejectedValue(new Error("offline"));
+  vi.mocked(fetchRsvps).mockRejectedValue(new Error("offline"));
   renderPage();
   expect(
     await screen.findByText("Impossibile caricare le conferme"),

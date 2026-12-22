@@ -1,8 +1,14 @@
-import { act, fireEvent, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { renderWithProviders } from "../test/renderWithProviders";
+import { sendRsvp } from "../utils/rsvps";
 import RSVP from "./RSVP";
+
+vi.mock("../utils/rsvps", () => ({ sendRsvp: vi.fn() }));
+
+const renderForm = () =>
+  renderWithProviders(<RSVP weddingId="ours" inviteId="invite-1" />);
 
 const submit = () =>
   userEvent.click(screen.getByRole("button", { name: "Submit RSVP" }));
@@ -17,7 +23,8 @@ const successMessage = () =>
   screen.queryByText(/Your RSVP has been successfully submitted/);
 
 beforeEach(() => {
-  renderWithProviders(<RSVP />);
+  vi.mocked(sendRsvp).mockReset().mockResolvedValue();
+  renderForm();
 });
 
 afterEach(() => {
@@ -33,6 +40,7 @@ test("shows every required-field error on an empty form", async () => {
     screen.getByText("Please select if you will attend."),
   ).toBeInTheDocument();
   expect(successMessage()).not.toBeInTheDocument();
+  expect(sendRsvp).not.toHaveBeenCalled();
 });
 
 test("rejects an invalid email", async () => {
@@ -122,4 +130,59 @@ test("answering No clears the menu, dietary restrictions and plus ones", async (
   expect(screen.getByLabelText("Regular")).not.toBeChecked();
   expect(screen.getByLabelText("Dietary Restrictions")).toHaveValue("");
   expect(screen.getByLabelText("0")).toBeChecked();
+});
+
+test("sends what the guest typed, for the right wedding and invitation", async () => {
+  await fillMainGuest();
+  await userEvent.click(screen.getByLabelText("Yes"));
+  await userEvent.click(screen.getByLabelText("Vegetarian"));
+  await userEvent.type(screen.getByLabelText("Dietary Restrictions"), "Nuts");
+  await submit();
+  expect(sendRsvp).toHaveBeenCalledExactlyOnceWith(
+    {
+      firstName: "Ada",
+      lastName: "Rossi",
+      email: "ada@example.com",
+      attendance: true,
+      menu: "vegetarian",
+      dietaryRestrictions: "Nuts",
+      plusOnes: [],
+    },
+    "ours",
+    "invite-1",
+  );
+});
+
+test("a failed save shows an error, keeps the form and can be retried", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  vi.mocked(sendRsvp).mockRejectedValueOnce(new Error("offline"));
+  await fillMainGuest();
+  await userEvent.click(screen.getByLabelText("No"));
+  await submit();
+
+  expect(screen.getByRole("alert")).toHaveTextContent(
+    "There was an error submitting your RSVP. Please try again.",
+  );
+  expect(successMessage()).not.toBeInTheDocument();
+  expect(screen.getByLabelText("Name")).toHaveValue("Ada");
+
+  await submit();
+  expect(successMessage()).toBeInTheDocument();
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+});
+
+test("a failed save shows the error in Italian when Italian is selected", async () => {
+  cleanup();
+  localStorage.setItem("selectedLanguage", "it");
+  renderForm();
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  vi.mocked(sendRsvp).mockRejectedValue(new Error("offline"));
+  await userEvent.type(screen.getByLabelText("Nome"), "Ada");
+  await userEvent.type(screen.getByLabelText("Cognome"), "Rossi");
+  await userEvent.type(screen.getByLabelText("Email"), "ada@example.com");
+  await userEvent.click(screen.getByLabelText("No"));
+  await userEvent.click(screen.getByRole("button", { name: "Invia Conferma" }));
+  expect(screen.getByRole("alert")).toHaveTextContent(
+    "Si è verificato un errore nell'invio della conferma. Riprova.",
+  );
 });

@@ -30,12 +30,20 @@ export const LanguageProvider = ({
 }) => {
   // Initialize language from local storage or default to 'it'
   const [language, setLanguage] = useState(() => {
-    return localStorage.getItem("selectedLanguage") || "it";
+    try {
+      return localStorage.getItem("selectedLanguage") || "it";
+    } catch {
+      return "it"; // the browser blocks storage
+    }
   });
 
   // Update local storage when language changes
   useEffect(() => {
-    localStorage.setItem("selectedLanguage", language);
+    try {
+      localStorage.setItem("selectedLanguage", language);
+    } catch {
+      // The browser blocks storage: the choice lasts until the page is reloaded
+    }
   }, [language]);
 
   // Function to get translated text

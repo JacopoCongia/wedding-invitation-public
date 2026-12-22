@@ -8,9 +8,11 @@ import RSVP from "./RSVP";
 
 interface GuestPageProps {
   setLoggedInView: (view: "login" | "guest" | "couple") => void;
+  weddingId: string;
+  inviteId: string;
 }
 
-function GuestPage({ setLoggedInView }: GuestPageProps) {
+function GuestPage({ setLoggedInView, weddingId, inviteId }: GuestPageProps) {
   const { getTranslation } = useLanguage();
 
   useEffect(() => {
@@ -63,7 +65,7 @@ function GuestPage({ setLoggedInView }: GuestPageProps) {
         id={"rsvp"}
         dark
       >
-        <RSVP />
+        <RSVP weddingId={weddingId} inviteId={inviteId} />
       </Section>
     </motion.div>
   );
