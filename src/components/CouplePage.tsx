@@ -9,11 +9,10 @@ import { type Rsvp } from "../types/rsvp-form";
 
 // Define the types for the CouplePage component
 interface CouplePageProps {
-  setLoggedInView: (view: "login" | "guest" | "couple") => void;
   weddingId: string;
 }
 
-function CouplePage({ setLoggedInView, weddingId }: CouplePageProps) {
+function CouplePage({ weddingId }: CouplePageProps) {
   const { getTranslation } = useLanguage();
   const [rsvps, setRsvps] = useState<Rsvp[]>([]);
   const [loading, setLoading] = useState(true);
@@ -60,7 +59,7 @@ function CouplePage({ setLoggedInView, weddingId }: CouplePageProps) {
       exit={{ opacity: 0 }}
       transition={{ duration: 0.4 }}
     >
-      <Header setLoggedInView={setLoggedInView} />
+      <Header />
       <div>
         <h1 className="mb-4 text-3xl font-bold">
           {getTranslation("couple_view.dashboard_title")}

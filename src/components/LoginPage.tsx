@@ -1,11 +1,9 @@
 import { motion } from "motion/react";
+import { Link } from "wouter";
 import { useLanguage } from "../hooks/useLanguage";
 
-interface LoginPageProps {
-  onLogin: (role: "guest" | "couple") => void;
-}
-
-function LoginPage({ onLogin }: LoginPageProps) {
+// The demo's start page
+function LoginPage() {
   // Use the custom hook to get translation function and language state from context
   const { getTranslation, setLanguage } = useLanguage();
 
@@ -48,22 +46,24 @@ function LoginPage({ onLogin }: LoginPageProps) {
           </h1>
           {/* Demo buttons */}
           <div className="flex w-[80%] items-center justify-center gap-[0.1em] min-[750px]:w-[700px]">
-            <motion.button
-              initial={{ opacity: 1 }}
-              whileHover={{ opacity: 0.85 }}
-              onClick={() => onLogin("guest")}
-              className="flex-1 cursor-pointer bg-emerald-800 p-3 text-nowrap text-neutral-50 select-none"
-            >
-              {getTranslation("login.guest_button")}
-            </motion.button>
-            <motion.button
-              initial={{ opacity: 1 }}
-              whileHover={{ opacity: 0.85 }}
-              onClick={() => onLogin("couple")}
-              className="flex-1 cursor-pointer bg-cyan-800 p-3 text-nowrap text-neutral-50 select-none"
-            >
-              {getTranslation("login.couple_button")}
-            </motion.button>
+            <Link href="/i/demo" asChild>
+              <motion.a
+                initial={{ opacity: 1 }}
+                whileHover={{ opacity: 0.85 }}
+                className="flex-1 bg-emerald-800 p-3 text-nowrap text-neutral-50 select-none"
+              >
+                {getTranslation("login.guest_button")}
+              </motion.a>
+            </Link>
+            <Link href="/admin" asChild>
+              <motion.a
+                initial={{ opacity: 1 }}
+                whileHover={{ opacity: 0.85 }}
+                className="flex-1 bg-cyan-800 p-3 text-nowrap text-neutral-50 select-none"
+              >
+                {getTranslation("login.couple_button")}
+              </motion.a>
+            </Link>
           </div>
         </div>
       </motion.div>

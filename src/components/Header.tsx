@@ -1,14 +1,15 @@
 import { useState, useEffect } from "react";
+import { Link } from "wouter";
 import { useLanguage } from "../hooks/useLanguage";
 import { useMenu } from "../hooks/useMenu";
 import { getNavigationLinks } from "../utils/getNavigationLinks";
+import { isDemoMode } from "../utils/site";
 
 interface HeaderProps {
-  setLoggedInView: (view: "login" | "guest" | "couple") => void;
   showNavigation?: boolean;
 }
 
-function Header({ setLoggedInView, showNavigation = false }: HeaderProps) {
+function Header({ showNavigation = false }: HeaderProps) {
   // State to manage the current section for scrolling
   const [currentSection, setCurrentSection] = useState("");
 
@@ -70,11 +71,6 @@ function Header({ setLoggedInView, showNavigation = false }: HeaderProps) {
     return () => window.removeEventListener("scroll", handleScroll); // Remove event listener on unmount (when the component is removed from the DOM)
   }, []);
 
-  const handleGoBackClick = (e: React.MouseEvent<HTMLButtonElement>) => {
-    e.preventDefault();
-    setLoggedInView("login");
-  };
-
   // Function to handle the click event and scroll to the section with the corresponding ID
   const handleClick = (id: string) => {
     const element = document.getElementById(id);
@@ -104,29 +100,29 @@ function Header({ setLoggedInView, showNavigation = false }: HeaderProps) {
       <header
         className={`sticky top-0 z-50 flex h-[60px] items-center justify-center px-4 text-[0.9rem] transition-colors duration-300 select-none lg:text-[1rem] ${getHeaderClasses()}`}
       >
-        {/* Go back button */}
-        <button
-          onClick={handleGoBackClick}
-          aria-label="Back to login"
-          className={`cursor-pointer ${
-            showNavigation ? "hidden min-[850px]:flex" : ""
-          }`}
-        >
-          <svg
-            width="24"
-            height="24"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            className={getIconClasses()}
+        {/* Back to the start page, which only the demo has */}
+        {isDemoMode() && (
+          <Link
+            href="/"
+            aria-label={getTranslation("sidebar.logout")}
+            className={showNavigation ? "hidden min-[850px]:flex" : ""}
           >
-            <polyline points="15 18 9 12 15 6" />
-            <line x1="9" y1="12" x2="21" y2="12" />
-          </svg>
-        </button>
+            <svg
+              width="24"
+              height="24"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className={getIconClasses()}
+            >
+              <polyline points="15 18 9 12 15 6" />
+              <line x1="9" y1="12" x2="21" y2="12" />
+            </svg>
+          </Link>
+        )}
         {/* Hamburger/X menu for mobile */}
         {showNavigation && (
           <button

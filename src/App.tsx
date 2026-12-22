@@ -1,44 +1,41 @@
-import { useState } from "react";
 import { AnimatePresence } from "motion/react";
+import { Route, Switch, useLocation } from "wouter";
 import LoginPage from "./components/LoginPage";
 import GuestPage from "./components/GuestPage";
 import CouplePage from "./components/CouplePage";
-
-// The demo has one made-up wedding and invitation. Real IDs will come from the
-// page address (#7).
-const WEDDING_ID = "demo";
-const INVITE_ID = "demo";
+import NotFoundPage from "./components/NotFoundPage";
+import { getWeddingId, isDemoMode } from "./utils/site";
 
 function App() {
-  const [loggedInView, setLoggedInView] = useState<
-    "login" | "guest" | "couple"
-  >("login");
+  const [location] = useLocation();
 
   return (
     <AnimatePresence mode="wait">
-      {loggedInView === "login" && (
-        <LoginPage
-          key="login"
-          onLogin={setLoggedInView}
-        />
-      )}
+      {/* "location" keeps the old page in place while it fades out */}
+      <Switch key={location} location={location}>
+        {isDemoMode() && (
+          <Route path="/">
+            <LoginPage />
+          </Route>
+        )}
 
-      {loggedInView === "guest" && (
-        <GuestPage
-          setLoggedInView={setLoggedInView}
-          weddingId={WEDDING_ID}
-          inviteId={INVITE_ID}
-          key="guest"
-        />
-      )}
+        <Route path="/i/:inviteId">
+          {({ inviteId }) => (
+            <GuestPage weddingId={getWeddingId()} inviteId={inviteId} />
+          )}
+        </Route>
 
-      {loggedInView === "couple" && (
-        <CouplePage
-          setLoggedInView={setLoggedInView}
-          weddingId={WEDDING_ID}
-          key="couple"
-        />
-      )}
+        {/* Demo only until the couple has a login (#8) */}
+        {isDemoMode() && (
+          <Route path="/admin">
+            <CouplePage weddingId={getWeddingId()} />
+          </Route>
+        )}
+
+        <Route>
+          <NotFoundPage />
+        </Route>
+      </Switch>
     </AnimatePresence>
   );
 }

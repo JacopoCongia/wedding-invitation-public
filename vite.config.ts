@@ -5,7 +5,7 @@ import tailwindcss from "@tailwindcss/vite";
 
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
-  // Without invite links and the couple's login (#7, #8, #9) only the demo is
+  // Without invite links and the couple's login (#8, #9) only the demo is
   // usable, so stop here rather than publish a site that can't work
   if (mode !== "test" && loadEnv(mode, ".").VITE_DEMO_MODE !== "true") {
     throw new Error(
