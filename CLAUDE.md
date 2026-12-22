@@ -6,7 +6,7 @@ Wedding website (public demo): event info for guests, an RSVP form, and a dashbo
 
 - React 19 + TypeScript (strict) + Vite 7
 - Styling: Tailwind CSS v4 via `@tailwindcss/vite` — **being replaced by CSS Modules** (see below)
-- Data: Firebase (Firestore), or the visitor's own browser in demo mode
+- Data: Firebase (Firestore, Auth for the couple), or the visitor's own browser in demo mode
 - Routing: `wouter` (tiny, enough for a few flat routes)
 - Animations: `motion` (`motion/react`)
 - Deployed on Netlify (`netlify.toml`, publishes `dist`, serves `index.html` for every address that isn't a file)
@@ -14,10 +14,11 @@ Wedding website (public demo): event info for guests, an RSVP form, and a dashbo
 ## Commands
 
 - `npm run dev` — dev server
+- `npm run dev:emulators` — the real (non-demo) version against local Firebase emulators, with made-up accounts and data (needs Java 25+)
 - `npm run build` — type-check (`tsc -b`) + production build
 - `npm run lint` — ESLint
 - `npm test` — run all tests once (`npm run test:watch` re-runs them as you edit)
-- `npm run test:rules` — test the Firestore security rules and data layer in the local emulator (needs Java 25+)
+- `npm run test:rules` — test the Firestore security rules, data layer and login in the local emulators (needs Java 25+)
 - Verify changes with lint, build and tests. CI (`.github/workflows/ci.yml`) runs all of these on every PR.
 
 ## Testing & validation
@@ -27,31 +28,35 @@ Wedding website (public demo): event info for guests, an RSVP form, and a dashbo
 - Mock `src/utils/rsvps.ts` in component tests. Tests run in demo mode, so they never reach a real database.
 - The Firestore data layer is tested against the emulator with the real rules, in `tests/firestore-rsvps.test.ts`.
 - Every bug fix gets a regression test and every new feature gets tests.
+- The login (`src/utils/firebaseAuth.ts`) is tested against both emulators in `tests/firebase-auth.test.ts`. Situations the emulator can't produce (no connection, too many attempts) are in `src/utils/firebaseAuth.test.ts`. Mock `src/utils/auth.ts` in component tests.
 - Security rules live in `firestore.rules`, their tests in `tests/firestore-rules.test.ts`. Any rule change needs a test for what it allows and what it refuses.
 - Planned (#17): RSVP data validated with one Zod schema (form + TypeScript type). The same limits must also be enforced in Firestore security rules: client-side checks can be bypassed.
 
 ## Structure
 
-- `src/App.tsx` — the routes, with `AnimatePresence` for the transitions: `/` (start page, demo only), `/i/:inviteId` (guests), `/admin` (couple, demo only until #8), anything else is `NotFoundPage`
-- `src/components/` — `LoginPage` (the demo's start page, no real auth), `GuestPage` (sections + `RSVP`), `CouplePage` (RSVP dashboard), `NotFoundPage`, `Header`, `Sidebar`, `Section`
+- `src/App.tsx` — the routes, with `AnimatePresence` for the transitions: `/` (start page, demo only), `/i/:inviteId` (guests), `/admin` (couple: straight to the dashboard in the demo, `AdminPage` otherwise), anything else is `NotFoundPage`
+- `src/components/` — `LoginPage` (the demo's start page, no real auth), `GuestPage` (sections + `RSVP`), `AdminPage` (decides who sees the dashboard), `SignInForm`, `CouplePage` (RSVP dashboard), `NotFoundPage`, `Header`, `Sidebar`, `Section`
 - `src/contexts/` + `src/hooks/` — `LanguageProvider`/`useLanguage` and `MenuProvider`/`useMenu`
 - `src/translations/{it,en}.json` — all UI text. Never hardcode strings: add the key to **both** files and use `getTranslation("section.key")`
 - `src/utils/rsvps.ts` — the only data access components may use (`fetchRsvps`, `sendRsvp`). It loads `demoRsvps.ts` or `firestoreRsvps.ts` (with `firebase.ts`)
+- `src/utils/auth.ts` — the only login access components may use (`watchAccess`, `signIn`, `signOut`, `sendPasswordReset`). It loads `firebaseAuth.ts` on demand, so guests and the demo never download it
 - `src/utils/site.ts` — `isDemoMode()` and `getWeddingId()`
+- `scripts/` — accounts and made-up data for the emulators
 - `src/types/rsvp-form.tsx` — RSVP types, matching the shapes in `firestore.rules`
 
 ## Env vars
 
 Listed in `.env.example`; real values go in `.env`, never committed.
 
-- `VITE_DEMO_MODE=true` — demo mode. For now `npm run dev` and `npm run build` stop without it, because the Firestore version isn't usable until #8 and #9 are done. Relax that check in `vite.config.ts` then, and require `VITE_WEDDING_ID` outside the demo.
+- `VITE_DEMO_MODE=true` — demo mode. For now `npm run dev` and `npm run build` stop without it, because the Firestore version isn't usable until #9 is done. Only `npm run dev:emulators` is exempt. Relax that check in `vite.config.ts` then, and require `VITE_WEDDING_ID` outside the demo.
 - Set it in Netlify's interface, not in `netlify.toml`: the file overrides the interface, so a real wedding site built from this repo would silently become a demo.
 - `VITE_WEDDING_ID` — which wedding the site serves. Only for the Firestore version; the demo ignores it.
 - `VITE_FIREBASE_*` — only for the Firestore version.
+- `.env.emulators` is committed: it holds only made-up values for `npm run dev:emulators`, and must list every variable so nothing from `.env` leaks in.
 
 ## Target architecture (agreed, partly built)
 
-Built: the security rules, the RSVP data layer, the demo and the routes. The rest is tracked as GitHub issues. Build toward this; don't reintroduce what it replaces.
+Built: the security rules, the RSVP data layer, the demo, the routes and the couple's login. The rest is tracked as GitHub issues. Build toward this; don't reintroduce what it replaces.
 
 - **One Firebase project**, for real weddings. The portfolio demo (`VITE_DEMO_MODE`) uses the same code but keeps fake data in the visitor's browser and never contacts Firebase. It keeps the "Guest View / Couple View" buttons.
 - **One site per wedding**: each wedding gets its own Netlify site from this repo, with its ID in `VITE_WEDDING_ID`. The ID isn't in the addresses, so invite links stay short.
@@ -64,10 +69,10 @@ Built: the security rules, the RSVP data layer, the demo and the routes. The res
 - **Guests** get no account: one unguessable invite link each (`/i/:inviteId`). Guests type all their own details; nothing is prefilled.
 - **RSVPs are locked once submitted**: guests can create, never read, update or delete. A used link only says it's already been answered and never shows the submitted data. The couple can reset an RSVP from the admin panel. Sending writes the RSVP and `answered: true` in one batch; resetting deletes the RSVP and sets `answered: false` in one batch. The rules refuse either half alone.
 - **Security rules**: invitations can be read by ID but never listed; RSVP create only for an active invitation, within its seat limit, and only if none exists yet; admins read only their own wedding. Add App Check.
-- **Couple** signs in with Firebase Auth. Admin panel = RSVP dashboard + Invitations tab (create, copy link, revoke, reset RSVP). It doesn't edit wedding content.
+- **Couple** signs in with Firebase Auth, by email and password. No sign-up page: accounts and `admins` documents are created in the Firebase console, and public sign-up is switched off there. "Forgot your password?" makes Firebase send its own reset email. Admin panel = RSVP dashboard + Invitations tab (create, copy link, revoke, reset RSVP). It doesn't edit wedding content.
 - **Routing**: `/i/:inviteId` and `/admin`, with a Netlify rewrite of all paths to `index.html`.
 - **Content**: UI strings stay in `src/translations/*.json`; wedding-specific text moves to Firestore. The repo is public: never commit real wedding details or guest data.
-- **No automated emails.** Confirmation emails are backlog only.
+- **No automated emails** to guests. Confirmation emails are backlog only.
 - RSVPs include dietary restrictions (sensitive under GDPR): collect only what's needed and show a short privacy note on the form.
 
 ## Planned migrations

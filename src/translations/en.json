@@ -66,6 +66,24 @@
       "gift_registry": "Your presence at our wedding is the greatest gift of all! However, if you wish to honor us with a gift, we've created a registry to help guide you."
     }
   },
+  "admin_login": {
+    "title": "Couple's sign-in",
+    "password": "Password",
+    "sign_in": "Sign in",
+    "sign_out": "Sign out",
+    "forgot_password": "Forgot your password?",
+    "missing_details": "Enter your email and password.",
+    "missing_email": "Enter your full email address above, then try again.",
+    "reset_sent": "If this email has an account, we've sent it a link to choose a new password. Check your spam folder too.",
+    "wrong_details": "The email or password is wrong.",
+    "too_many_attempts": "Too many attempts. Wait a few minutes, then try again.",
+    "no_connection": "No connection. Check your internet, then try again.",
+    "failed": "Something went wrong. Please try again.",
+    "not_admin_title": "This account can't see the RSVPs",
+    "not_admin_message": "You're signed in, but this account isn't on this wedding's list. Sign out to use another one.",
+    "unavailable": "We couldn't check your account. Check your internet, then try again.",
+    "try_again": "Try again"
+  },
   "couple_view": {
     "dashboard_title": "Couple's Dashboard",
     "rsvp_count": "Total RSVPs",
