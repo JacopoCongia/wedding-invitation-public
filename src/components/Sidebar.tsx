@@ -74,7 +74,7 @@ function Sidebar({ setLoggedInView }: SidebarProps) {
     <>
       <div
         ref={sidebarRef}
-        className={`fixed top-[56px] left-0 z-40 flex h-screen w-full flex-col items-center gap-8 bg-neutral-50 pt-15 text-neutral-700 transition-transform duration-300 ease-in-out select-none min-[500px]:w-[300px] min-[850px]:hidden ${
+        className={`fixed top-[60px] left-0 z-40 flex h-screen w-full flex-col items-center gap-8 bg-neutral-50 pt-15 text-neutral-700 transition-transform duration-300 ease-in-out select-none min-[500px]:w-[300px] min-[850px]:hidden ${
           isMenuOpen ? "translate-x-0" : "-translate-x-full"
         }`}
       >

@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { motion } from "motion/react";
 import { useLanguage } from "../hooks/useLanguage";
 // import { addGuest } from "../utils/supabaseClient";
@@ -17,7 +17,8 @@ function RSVP() {
     dietaryRestrictions: "",
     plusOnes: [],
   });
-  const [errors, setErrors] = useState<Record<string, string>>({});
+  // Errors only show after the first attempt to submit
+  const [hasTriedSubmit, setHasTriedSubmit] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
 
@@ -36,18 +37,13 @@ function RSVP() {
 
     // Special handling for attendance to convert string to boolean
     if (name === "attendance") {
+      const attendance = value === "true";
       setForm((prev) => ({
         ...prev,
-        [name]: value === "true" ? true : false,
+        attendance,
+        // These fields only apply to guests who are attending
+        ...(!attendance && { menu: "", dietaryRestrictions: "", plusOnes: [] }),
       }));
-      // Reset menu and plusOnes if attendance is "no"
-      if (value === "false") {
-        setForm((prev) => ({
-          ...prev,
-          menu: "",
-          plusOnes: [],
-        }));
-      }
     } else {
       setForm((prev) => ({
         ...prev,
@@ -77,6 +73,20 @@ function RSVP() {
       }
       return { ...prev, plusOnes };
     });
+  };
+
+  // Update one field of one plus one, leaving the others untouched
+  const updatePlusOne = (
+    idx: number,
+    field: keyof FormState["plusOnes"][number],
+    value: string,
+  ) => {
+    setForm((prev) => ({
+      ...prev,
+      plusOnes: prev.plusOnes.map((po, i) =>
+        i === idx ? { ...po, [field]: value } : po,
+      ),
+    }));
   };
 
   // Validate the form fields
@@ -133,15 +143,16 @@ function RSVP() {
     return newErrors;
   };
 
+  // Recalculated on every render, so each error stays until its field is fixed
+  const errors = hasTriedSubmit ? validateForm() : {};
+
   // Form submission handler
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const validationErrors = validateForm();
-    setErrors(validationErrors);
+    setHasTriedSubmit(true);
 
     // If there are no errors, proceed with submission
-
-    if (Object.keys(validationErrors).length === 0) {
+    if (Object.keys(validateForm()).length === 0) {
       setIsSubmitting(true);
 
       // const { data, error } = await addGuest(form);
@@ -174,22 +185,8 @@ function RSVP() {
       setIsSubmitting(false);
 
       // ### IMPLEMENT CONFIRMATION EMAIL SERVICE ###
-    } else {
-      console.log("Validation Errors:", validationErrors);
     }
   };
-
-  useEffect(() => {
-    if (Object.keys(errors).length > 0) {
-      // Clear errors after a delay
-      const timer = setTimeout(() => {
-        setErrors({});
-      }, 5000);
-
-      // Cleanup timer if component unmounts or errors change
-      return () => clearTimeout(timer);
-    }
-  }, [errors]);
 
   // If the form is submitting, show a loading message
   if (isSubmitting) {
@@ -287,7 +284,7 @@ function RSVP() {
                 form.attendance === true
                   ? "bg-teal-500 text-neutral-50"
                   : "bg-neutral-50 text-neutral-700"
-              } $ hover:bg-teal-500 hover:text-neutral-50`}
+              } hover:bg-teal-500 hover:text-neutral-50`}
             >
               {getTranslation("general.yes")}
             </label>
@@ -451,14 +448,9 @@ function RSVP() {
                       errors[`plusOneFirstName${idx}`] ? "text-red-500" : ""
                     }`}
                     value={plusOne.firstName}
-                    onChange={(e) => {
-                      const { value } = e.target;
-                      setForm((prev) => {
-                        const plusOnes = [...prev.plusOnes];
-                        plusOnes[idx].firstName = value;
-                        return { ...prev, plusOnes };
-                      });
-                    }}
+                    onChange={(e) =>
+                      updatePlusOne(idx, "firstName", e.target.value)
+                    }
                   />
                   {/* Plus one last name */}
                   <input
@@ -473,14 +465,9 @@ function RSVP() {
                       errors[`plusOneLastName${idx}`] ? "text-red-500" : ""
                     }`}
                     value={plusOne.lastName}
-                    onChange={(e) => {
-                      const { value } = e.target;
-                      setForm((prev) => {
-                        const plusOnes = [...prev.plusOnes];
-                        plusOnes[idx].lastName = value;
-                        return { ...prev, plusOnes };
-                      });
-                    }}
+                    onChange={(e) =>
+                      updatePlusOne(idx, "lastName", e.target.value)
+                    }
                   />
                 </div>
                 {/* Radio Button for the plus ones menu choice */}
@@ -491,8 +478,9 @@ function RSVP() {
                 )}
                 <div
                   className={`mt-1 mb-4 flex gap-3 text-center ${
-                    errors[`plusOneMenu${idx}`] &&
-                    "rounded border-2 border-red-500 p-2"
+                    errors[`plusOneMenu${idx}`]
+                      ? "rounded border-2 border-red-500 p-2"
+                      : ""
                   }`}
                 >
                   <div className="flex flex-1 items-center">
@@ -513,15 +501,9 @@ function RSVP() {
                       name={`menu-${idx}`}
                       value="regular"
                       checked={plusOne.menu === "regular"}
-                      onChange={(e) => {
-                        const { value } = e.target;
-                        setForm((prev) => ({
-                          ...prev,
-                          plusOnes: prev.plusOnes.map((po, i) =>
-                            i === idx ? { ...po, menu: value } : po,
-                          ),
-                        }));
-                      }}
+                      onChange={(e) =>
+                        updatePlusOne(idx, "menu", e.target.value)
+                      }
                       className="hidden"
                     />
                   </div>
@@ -543,15 +525,9 @@ function RSVP() {
                       name={`menu-${idx}`}
                       value="vegetarian"
                       checked={plusOne.menu === "vegetarian"}
-                      onChange={(e) => {
-                        const { value } = e.target;
-                        setForm((prev) => ({
-                          ...prev,
-                          plusOnes: prev.plusOnes.map((po, i) =>
-                            i === idx ? { ...po, menu: value } : po,
-                          ),
-                        }));
-                      }}
+                      onChange={(e) =>
+                        updatePlusOne(idx, "menu", e.target.value)
+                      }
                       className="hidden"
                     />
                   </div>
@@ -566,15 +542,9 @@ function RSVP() {
                     "guest_view.rsvp_dietary_restrictions_placeholder",
                   )}
                   className={`w-full rounded bg-neutral-50 p-2 text-center text-neutral-700`}
-                  onChange={(e) => {
-                    const { value } = e.target;
-                    setForm((prev) => ({
-                      ...prev,
-                      plusOnes: prev.plusOnes.map((po, i) =>
-                        i === idx ? { ...po, dietaryRestrictions: value } : po,
-                      ),
-                    }));
-                  }}
+                  onChange={(e) =>
+                    updatePlusOne(idx, "dietaryRestrictions", e.target.value)
+                  }
                 />
                 {/* End of Dietary Restrictions PlusOnes */}
               </div>

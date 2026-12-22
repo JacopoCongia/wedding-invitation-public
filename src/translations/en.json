@@ -11,8 +11,7 @@
     "welcome_title": "Welcome to Our Wedding!",
     "password_prompt": "Please select an option to proceed.",
     "guest_button": "Guest View",
-    "couple_button": "Couple View",
-    "incorrect_password": "Incorrect password. Please try again."
+    "couple_button": "Couple View"
   },
   "header": {
     "us": "About Us",
@@ -70,6 +69,7 @@
     "total_regular_meals": "Total Regular Meals",
     "total_vegetarian_meals": "Total Vegetarian Meals",
     "no_rsvps": "No RSVPs yet :(",
+    "load_error": "Failed to load RSVPs",
     "guest_list": "Guest List",
     "plus_one_column": "Plus Ones",
     "menu_column": "Menu",
