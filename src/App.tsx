@@ -2,6 +2,7 @@ import { AnimatePresence } from "motion/react";
 import { Route, Switch, useLocation } from "wouter";
 import LoginPage from "./components/LoginPage";
 import GuestPage from "./components/GuestPage";
+import AdminPage from "./components/AdminPage";
 import CouplePage from "./components/CouplePage";
 import NotFoundPage from "./components/NotFoundPage";
 import { getWeddingId, isDemoMode } from "./utils/site";
@@ -25,12 +26,14 @@ function App() {
           )}
         </Route>
 
-        {/* Demo only until the couple has a login (#8) */}
-        {isDemoMode() && (
-          <Route path="/admin">
+        {/* The demo's dashboard is made up, so it needs no login */}
+        <Route path="/admin">
+          {isDemoMode() ? (
             <CouplePage weddingId={getWeddingId()} />
-          </Route>
-        )}
+          ) : (
+            <AdminPage weddingId={getWeddingId()} />
+          )}
+        </Route>
 
         <Route>
           <NotFoundPage />

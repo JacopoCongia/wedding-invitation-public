@@ -5,7 +5,7 @@
   <li>React.js</li>
   <li>TypeScript</li>
   <li>TailwindCSS</li>
-  <li>Firebase (Firestore)</li>
+  <li>Firebase (Firestore, Auth)</li>
   <li>wouter (routing)</li>
 </ul>
 
@@ -17,10 +17,27 @@ cp .env.example .env
 npm run dev
 ```
 
-`VITE_DEMO_MODE=true` runs the demo: made-up RSVPs, and anything you send stays in your own browser. The build stops without it, because the Firestore version has no login or invite links yet.
+`VITE_DEMO_MODE=true` runs the demo: made-up RSVPs, and anything you send stays in your own browser. The build stops without it, because invite links don't work in the Firestore version yet.
+
+<h3>Try the real version locally:</h3>
+
+```bash
+npm run dev:emulators
+```
+
+This runs the site with Firebase emulators on your own computer (needs Java 25+). No Firebase project is needed or contacted. The terminal prints made-up accounts for signing in at `/admin`, and everything is reset when you stop it.
 
 <h3>Pages:</h3>
 
 - `/`: start page, only in the demo
 - `/i/:inviteId`: the guest's page, opened from their invite link (`/i/demo` in the demo)
-- `/admin`: the couple's dashboard, only in the demo until it has a login
+- `/admin`: the couple's dashboard. On a real site they sign in first; the demo needs no login
+
+<h3>Give the couple access (real sites only):</h3>
+
+There is no sign-up page. In the Firebase console:
+
+1. Security > Authentication > Sign-in method: enable Email/Password.
+2. Authentication > Settings > User actions: switch off account creation, so only you can add accounts.
+3. Authentication > Users: add a user with their email and a password, then copy their User UID.
+4. Firestore Database: add a document at `weddings/{VITE_WEDDING_ID}/admins/{User UID}`. It can be empty.

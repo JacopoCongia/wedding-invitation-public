@@ -10,9 +10,10 @@ import { type Rsvp } from "../types/rsvp-form";
 // Define the types for the CouplePage component
 interface CouplePageProps {
   weddingId: string;
+  onSignOut?: () => void; // left out in the demo, which has no login
 }
 
-function CouplePage({ weddingId }: CouplePageProps) {
+function CouplePage({ weddingId, onSignOut }: CouplePageProps) {
   const { getTranslation } = useLanguage();
   const [rsvps, setRsvps] = useState<Rsvp[]>([]);
   const [loading, setLoading] = useState(true);
@@ -61,9 +62,20 @@ function CouplePage({ weddingId }: CouplePageProps) {
     >
       <Header />
       <div>
-        <h1 className="mb-4 text-3xl font-bold">
-          {getTranslation("couple_view.dashboard_title")}
-        </h1>
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <h1 className="text-3xl font-bold">
+            {getTranslation("couple_view.dashboard_title")}
+          </h1>
+          {onSignOut && (
+            <button
+              type="button"
+              onClick={onSignOut}
+              className="cursor-pointer px-4 py-2 underline hover:text-neutral-500"
+            >
+              {getTranslation("admin_login.sign_out")}
+            </button>
+          )}
+        </div>
 
         {loading && <p>{getTranslation("general.loading")}</p>}
 

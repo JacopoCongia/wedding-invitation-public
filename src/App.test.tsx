@@ -3,10 +3,12 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test, vi } from "vitest";
 import App from "./App";
 import { renderWithProviders } from "./test/renderWithProviders";
+import { watchAccess } from "./utils/auth";
 import { fetchRsvps, sendRsvp } from "./utils/rsvps";
 
 // Still the real functions, but the tests can check how they were called
 vi.mock("./utils/rsvps", { spy: true });
+vi.mock("./utils/auth", () => ({ watchAccess: vi.fn() }));
 
 const openAddress = (address: string) => {
   window.history.pushState(null, "", address);
@@ -25,6 +27,13 @@ const goBackToStart = async () => {
 beforeEach(() => {
   vi.spyOn(window, "scrollTo").mockImplementation(() => {});
   vi.mocked(fetchRsvps).mockClear();
+  // Outside the demo, nobody is signed in
+  vi.mocked(watchAccess)
+    .mockReset()
+    .mockImplementation((_, onChange) => {
+      onChange("signed_out");
+      return () => {};
+    });
 });
 
 test.each([
@@ -118,18 +127,36 @@ test("an RSVP sent in the demo shows up first in the couple's dashboard", async 
   expect(firstRow).toHaveTextContent("ada@example.com");
 });
 
-// A real wedding's site has no login yet (#8) and no start page
-test.each(["/admin", "/admin/", "/"])(
+test("the demo's dashboard needs no login", async () => {
+  openAddress("/admin");
+  await screen.findByText("marta.ferri@example.com");
+  expect(watchAccess).not.toHaveBeenCalled();
+  expect(screen.queryByRole("button", { name: "Sign out" })).toBeNull();
+});
+
+test.each([
+  ["/admin", "Couple's sign-in"],
+  ["/admin/", "Couple's sign-in"],
+  ["/", "Page not found"],
+])(
   "outside the demo, %s shows no guest data and no demo links",
-  async (address) => {
+  async (address, title) => {
     vi.stubEnv("VITE_DEMO_MODE", "false");
-    vi.mocked(fetchRsvps).mockResolvedValue([]);
+    vi.stubEnv("VITE_WEDDING_ID", "ours");
     openAddress(address);
-    expect(await heading("Page not found")).toBeInTheDocument();
+    expect(await heading(title)).toBeInTheDocument();
     expect(fetchRsvps).not.toHaveBeenCalled();
     expect(screen.queryByRole("link")).toBeNull();
   },
 );
+
+test("outside the demo, /admin checks the admin list of the site's wedding", async () => {
+  vi.stubEnv("VITE_DEMO_MODE", "false");
+  vi.stubEnv("VITE_WEDDING_ID", "ours");
+  openAddress("/admin");
+  await heading("Couple's sign-in");
+  expect(watchAccess).toHaveBeenCalledWith("ours", expect.any(Function));
+});
 
 test("outside the demo, an RSVP goes to the site's wedding and the link's invitation", async () => {
   vi.stubEnv("VITE_DEMO_MODE", "false");

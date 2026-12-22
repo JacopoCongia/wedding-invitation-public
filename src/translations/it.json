@@ -66,6 +66,24 @@
       "gift_registry": "La tua presenza al nostro matrimonio è il regalo più grande di tutti! Tuttavia, se desideri onorarci con un regalo, abbiamo creato un registro per aiutarti."
     }
   },
+  "admin_login": {
+    "title": "Accesso degli sposi",
+    "password": "Password",
+    "sign_in": "Accedi",
+    "sign_out": "Esci",
+    "forgot_password": "Hai dimenticato la password?",
+    "missing_details": "Inserisci email e password.",
+    "missing_email": "Inserisci qui sopra il tuo indirizzo email completo e riprova.",
+    "reset_sent": "Se questa email ha un account, abbiamo inviato un link per scegliere una nuova password. Controlla anche lo spam.",
+    "wrong_details": "Email o password errata.",
+    "too_many_attempts": "Troppi tentativi. Aspetta qualche minuto e riprova.",
+    "no_connection": "Nessuna connessione. Controlla internet e riprova.",
+    "failed": "Qualcosa è andato storto. Riprova.",
+    "not_admin_title": "Questo account non può vedere le conferme",
+    "not_admin_message": "Hai effettuato l'accesso, ma questo account non è nella lista di questo matrimonio. Esci per usarne un altro.",
+    "unavailable": "Non siamo riusciti a controllare il tuo account. Controlla internet e riprova.",
+    "try_again": "Riprova"
+  },
   "couple_view": {
     "dashboard_title": "Pagina degli Sposi",
     "rsvp_count": "Totale Conferme",

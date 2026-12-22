@@ -5,12 +5,13 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:emulators": "npx --yes firebase-tools@16.0.1 emulators:exec --only auth,firestore --project demo-wedding \"node scripts/seedEmulators.ts && vite --mode emulators\"",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:rules": "npx --yes firebase-tools@16.0.1 emulators:exec --only firestore --project demo-wedding \"vitest run --config vitest.rules.config.ts\""
+    "test:rules": "npx --yes firebase-tools@16.0.1 emulators:exec --only auth,firestore --project demo-wedding \"vitest run --mode emulators --config vitest.rules.config.ts\""
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.1.11",
