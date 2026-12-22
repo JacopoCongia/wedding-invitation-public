@@ -1,0 +1,154 @@
+rules_version = '2';
+
+// Who can read and write what. The website's own checks can be bypassed, so
+// everything that matters is enforced here. Tests: tests/firestore-rules.test.ts
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /weddings/{weddingId} {
+      function isAdmin() {
+        return request.auth != null
+          && exists(/databases/$(database)/documents/weddings/$(weddingId)/admins/$(request.auth.uid));
+      }
+
+      function invitationPath(inviteId) {
+        return /databases/$(database)/documents/weddings/$(weddingId)/invitations/$(inviteId);
+      }
+
+      function rsvpPath(inviteId) {
+        return /databases/$(database)/documents/weddings/$(weddingId)/rsvps/$(inviteId);
+      }
+
+      // Wedding text (date, venue, menu...). Edited only in the Firebase console.
+      allow get: if true;
+
+      // One document per admin, named after their user ID. Added in the console.
+      match /admins/{uid} {
+        allow get: if request.auth != null && request.auth.uid == uid;
+      }
+
+      // Anyone holding an invite link can read this document, so it must never
+      // contain anything private. The couple's note goes in invitationLabels.
+      match /invitations/{inviteId} {
+        function isInvitation(data) {
+          return data.keys().hasOnly(['maxGuests', 'active', 'answered', 'createdAt'])
+            && data.keys().hasAll(['maxGuests', 'active', 'answered', 'createdAt'])
+            && data.maxGuests is int && data.maxGuests >= 1 && data.maxGuests <= 6
+            && data.active is bool
+            && data.answered is bool;
+        }
+
+        function changedKeys() {
+          return request.resource.data.diff(resource.data).affectedKeys();
+        }
+
+        // A guest may only flip "answered" on, together with sending the RSVP
+        function isGuestAnswering() {
+          return changedKeys().hasOnly(['answered'])
+            && resource.data.active
+            && !resource.data.answered
+            && request.resource.data.answered
+            && !exists(rsvpPath(inviteId))
+            && existsAfter(rsvpPath(inviteId));
+        }
+
+        allow get: if true;
+        allow list: if isAdmin();
+        allow create: if isAdmin()
+          && inviteId.size() >= 20
+          && isInvitation(request.resource.data)
+          && !request.resource.data.answered
+          && request.resource.data.createdAt == request.time;
+        allow update: if isGuestAnswering()
+          || (isAdmin()
+            && isInvitation(request.resource.data)
+            && changedKeys().hasOnly(['maxGuests', 'active', 'answered'])
+            && request.resource.data.answered == existsAfter(rsvpPath(inviteId)));
+      }
+
+      // The couple's private note about who an invitation is for
+      match /invitationLabels/{inviteId} {
+        allow read: if isAdmin();
+        allow create, update: if isAdmin()
+          && request.resource.data.keys().hasOnly(['label'])
+          && request.resource.data.label is string
+          && request.resource.data.label.size() >= 1
+          && request.resource.data.label.size() <= 100
+          && existsAfter(invitationPath(inviteId));
+      }
+
+      // One RSVP per invitation, stored under the invitation's ID.
+      // Guests can send it once; only the couple can read or reset it.
+      match /rsvps/{inviteId} {
+        function isName(value) {
+          return value is string && value.size() <= 100 && value.matches('.*\\S.*');
+        }
+
+        function isEmail(value) {
+          return value is string && value.size() <= 254
+            && value.matches('[^@\\s]+@[^@\\s]+[.][^@\\s]+');
+        }
+
+        function isMenu(value) {
+          return value in ['regular', 'vegetarian'];
+        }
+
+        function isDietaryNote(value) {
+          return value is string && value.size() <= 500;
+        }
+
+        function isPlusOne(value) {
+          return value is map
+            && value.keys().hasOnly(['firstName', 'lastName', 'menu', 'dietaryRestrictions'])
+            && isName(value.firstName)
+            && isName(value.lastName)
+            && isMenu(value.menu)
+            && isDietaryNote(value.dietaryRestrictions);
+        }
+
+        // Rules have no loops, so each possible plus one is checked by position
+        function arePlusOnes(list) {
+          return list is list && list.size() <= 5
+            && (list.size() <= 0 || isPlusOne(list[0]))
+            && (list.size() <= 1 || isPlusOne(list[1]))
+            && (list.size() <= 2 || isPlusOne(list[2]))
+            && (list.size() <= 3 || isPlusOne(list[3]))
+            && (list.size() <= 4 || isPlusOne(list[4]));
+        }
+
+        function isAttending(data, maxGuests) {
+          return data.attendance == true
+            && isMenu(data.menu)
+            && isDietaryNote(data.dietaryRestrictions)
+            && arePlusOnes(data.plusOnes)
+            && data.plusOnes.size() + 1 <= maxGuests;
+        }
+
+        function isDeclining(data) {
+          return data.attendance == false
+            && data.menu == ''
+            && data.dietaryRestrictions == ''
+            && data.plusOnes == [];
+        }
+
+        function isRsvp(data, maxGuests) {
+          return data.keys().hasOnly(['firstName', 'lastName', 'email', 'attendance',
+              'menu', 'dietaryRestrictions', 'plusOnes', 'submittedAt'])
+            && isName(data.firstName)
+            && isName(data.lastName)
+            && isEmail(data.email)
+            && data.submittedAt == request.time
+            && (isDeclining(data) || isAttending(data, maxGuests));
+        }
+
+        allow read: if isAdmin();
+        allow create: if get(invitationPath(inviteId)).data.active
+          && !get(invitationPath(inviteId)).data.answered
+          && getAfter(invitationPath(inviteId)).data.answered
+          && isRsvp(request.resource.data, get(invitationPath(inviteId)).data.maxGuests);
+        // Resetting: delete the RSVP and set "answered" back to false together
+        allow delete: if isAdmin()
+          && !getAfter(invitationPath(inviteId)).data.answered;
+      }
+    }
+  }
+}
