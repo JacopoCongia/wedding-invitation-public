@@ -79,3 +79,10 @@ test("ignores damaged saved data", async () => {
   localStorage.setItem("demoRsvps", "{not json");
   expect(await demo.fetchRsvps()).toEqual(before);
 });
+
+test("the demo's invitation stays open, so visitors can try again", async () => {
+  const open = { status: "open", maxGuests: 6 };
+  expect(await demo.fetchInvitation()).toEqual(open);
+  expect(await demo.sendRsvp(form)).toEqual({ status: "sent" });
+  expect(await demo.fetchInvitation()).toEqual(open);
+});

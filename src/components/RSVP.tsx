@@ -2,15 +2,25 @@ import { useState } from "react";
 import { motion } from "motion/react";
 import { useLanguage } from "../hooks/useLanguage";
 import { sendRsvp } from "../utils/rsvps";
+import { isDemoMode } from "../utils/site";
 
+import { type Invitation } from "../types/invitation";
 import { type FormState } from "../types/rsvp-form";
 
 interface RSVPProps {
   weddingId: string;
   inviteId: string;
+  maxGuests: number; // the guest included
+  // Called when sending shows that the invitation has changed meanwhile
+  onInvitationChange: (invitation: Invitation) => void;
 }
 
-function RSVP({ weddingId, inviteId }: RSVPProps) {
+function RSVP({
+  weddingId,
+  inviteId,
+  maxGuests,
+  onInvitationChange,
+}: RSVPProps) {
   const { getTranslation } = useLanguage();
 
   const [form, setForm] = useState<FormState>({
@@ -26,16 +36,14 @@ function RSVP({ weddingId, inviteId }: RSVPProps) {
   const [hasTriedSubmit, setHasTriedSubmit] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
-  const [hasFailed, setHasFailed] = useState(false);
+  // The translation key of what went wrong while sending
+  const [sendError, setSendError] = useState("");
 
-  const plusOnesRadios = [
-    { id: "plusOnes-0", name: "plusOnes", value: 0 },
-    { id: "plusOnes-1", name: "plusOnes", value: 1 },
-    { id: "plusOnes-2", name: "plusOnes", value: 2 },
-    { id: "plusOnes-3", name: "plusOnes", value: 3 },
-    { id: "plusOnes-4", name: "plusOnes", value: 4 },
-    { id: "plusOnes-5", name: "plusOnes", value: 5 },
-  ];
+  // From 0 up to the seats left after the guest's own
+  const plusOnesRadios = Array.from({ length: maxGuests }, (_, value) => ({
+    id: `plusOnes-${value}`,
+    value,
+  }));
 
   // Handle changes for the main form fields
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -160,56 +168,53 @@ function RSVP({ weddingId, inviteId }: RSVPProps) {
     // If there are no errors, proceed with submission
     if (Object.keys(validateForm()).length === 0) {
       setIsSubmitting(true);
-      setHasFailed(false);
+      setSendError("");
 
       try {
-        await sendRsvp(form, weddingId, inviteId);
+        const result = await sendRsvp(form, weddingId, inviteId);
+        if (result.status === "sent") {
+          setIsSubmitted(true);
+        } else {
+          onInvitationChange(result);
+          // Still open: keep what the guest typed, so they can try again
+          if (result.status === "open") {
+            const seatsLeft = result.maxGuests - 1;
+            setSendError(
+              form.plusOnes.length > seatsLeft
+                ? "guest_view.rsvp_error_seats"
+                : "guest_view.rsvp_error",
+            );
+            setForm((prev) => ({
+              ...prev,
+              plusOnes: prev.plusOnes.slice(0, seatsLeft),
+            }));
+          }
+        }
       } catch (err) {
-        // Keep what the guest typed, so they can try again
-        console.error("Failed to send the RSVP:", err);
-        setHasFailed(true);
-        setIsSubmitting(false);
-        return;
+        console.error("Couldn't check whether the RSVP arrived:", err);
+        setSendError("guest_view.rsvp_error_connection");
       }
-
-      // Reset the form after successful submission
-      setForm({
-        firstName: "",
-        lastName: "",
-        email: "",
-        attendance: null,
-        menu: "",
-        dietaryRestrictions: "",
-        plusOnes: [],
-      });
-
-      // Set submitted state to true to show success message and hide the form
-      setIsSubmitted(true);
       setIsSubmitting(false);
     }
   };
-
-  // If the form is submitting, show a loading message
-  if (isSubmitting) {
-    return (
-      <div className="text-center text-[1.8rem] leading-12 whitespace-pre-line">
-        <p>{getTranslation("general.loading")}</p>
-      </div>
-    );
-  }
 
   // If the form is submitted, show a success message
   if (isSubmitted) {
     return (
       <div className="text-center text-[1.8rem] leading-12 whitespace-pre-line">
-        <p>{getTranslation("guest_view.rsvp_message_success")}</p>
+        <p role="status">{getTranslation("guest_view.rsvp_message_success")}</p>
       </div>
     );
   }
 
   // Render the RSVP form
   return (
-    <div className="flex w-[90%] items-center sm:w-[500px]">
+    // Switched off while sending. It stays on the page, so that an error appears
+    // where the guest is looking.
+    <fieldset
+      disabled={isSubmitting}
+      className="flex w-[90%] min-w-0 items-center sm:w-[500px]"
+    >
       <form
         onSubmit={handleSubmit}
         className="flex w-full flex-col text-center"
@@ -397,35 +402,39 @@ function RSVP({ weddingId, inviteId }: RSVPProps) {
             </div>
             {/* Plus Ones */}
             {/* Render plus ones based on the number selected */}
-            <label htmlFor="plusOnes" className="mt-2">
-              {getTranslation("guest_view.rsvp_plus_one_label")}
-            </label>
-            {/* Render the plus ones radio buttons (to add/remove plus ones) */}
-            <div className="mt-1 mb-4 flex gap-2 text-center sm:gap-3">
-              {plusOnesRadios.map((radio) => (
-                <div key={radio.id} className="flex flex-1 items-center">
-                  <label
-                    htmlFor={radio.id}
-                    className={`w-full cursor-pointer rounded py-2 font-[500] md:transition-colors ${
-                      form.plusOnes.length === radio.value
-                        ? "bg-teal-500 text-neutral-50"
-                        : "bg-neutral-50 text-neutral-700"
-                    } hover:bg-teal-500 hover:text-neutral-50`}
-                  >
-                    {radio.value}
-                  </label>
-                  <input
-                    type="radio"
-                    id={radio.id}
-                    name="plusOnes"
-                    value={radio.value}
-                    checked={form.plusOnes.length === radio.value}
-                    onChange={handlePlusOnesChange}
-                    className="hidden"
-                  />
+            {maxGuests > 1 && (
+              <>
+                <label htmlFor="plusOnes" className="mt-2">
+                  {getTranslation("guest_view.rsvp_plus_one_label")}
+                </label>
+                {/* Render the plus ones radio buttons (to add/remove plus ones) */}
+                <div className="mt-1 mb-4 flex gap-2 text-center sm:gap-3">
+                  {plusOnesRadios.map((radio) => (
+                    <div key={radio.id} className="flex flex-1 items-center">
+                      <label
+                        htmlFor={radio.id}
+                        className={`w-full cursor-pointer rounded py-2 font-[500] md:transition-colors ${
+                          form.plusOnes.length === radio.value
+                            ? "bg-teal-500 text-neutral-50"
+                            : "bg-neutral-50 text-neutral-700"
+                        } hover:bg-teal-500 hover:text-neutral-50`}
+                      >
+                        {radio.value}
+                      </label>
+                      <input
+                        type="radio"
+                        id={radio.id}
+                        name="plusOnes"
+                        value={radio.value}
+                        checked={form.plusOnes.length === radio.value}
+                        onChange={handlePlusOnesChange}
+                        className="hidden"
+                      />
+                    </div>
+                  ))}
                 </div>
-              ))}
-            </div>
+              </>
+            )}
             {/* Render plus ones input fields */}
             {form.plusOnes.map((plusOne, idx) => (
               <div
@@ -554,9 +563,18 @@ function RSVP({ weddingId, inviteId }: RSVPProps) {
           </div>
         )}
 
-        {hasFailed && (
+        <p className="mt-4 text-left text-sm">
+          {isDemoMode()
+            ? getTranslation("guest_view.privacy_note_demo")
+            : getTranslation("guest_view.privacy_note")}
+          {!isDemoMode() &&
+            maxGuests > 1 &&
+            ` ${getTranslation("guest_view.privacy_note_plus_ones")}`}
+        </p>
+
+        {sendError && (
           <p role="alert" className="mt-4 text-red-500">
-            {getTranslation("guest_view.rsvp_error")}
+            {getTranslation(sendError)}
           </p>
         )}
 
@@ -567,10 +585,12 @@ function RSVP({ weddingId, inviteId }: RSVPProps) {
           type="submit"
           className="mt-7 cursor-pointer rounded bg-neutral-50 p-2 text-neutral-700"
         >
-          {getTranslation("guest_view.submit_rsvp")}
+          {isSubmitting
+            ? getTranslation("general.loading")
+            : getTranslation("guest_view.submit_rsvp")}
         </motion.button>
       </form>
-    </div>
+    </fieldset>
   );
 }
 

@@ -2,18 +2,21 @@ import { loadEnv } from "vite";
 import { defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
+import { getMissingSettings } from "./src/utils/requiredSettings";
 
 // https://vite.dev/config/
 export default defineConfig(({ command, mode }) => {
-  // "npm run dev:emulators" runs the real version on this computer only
+  if (command === "build" && mode === "emulators") {
+    throw new Error("The emulator version only works on this computer.");
+  }
   const isLocalOnly =
     command === "serve" && (mode === "test" || mode === "emulators");
 
-  // Without working invite links (#9) only the demo is usable, so stop here
-  // rather than publish a site that can't work
-  if (!isLocalOnly && loadEnv(mode, ".").VITE_DEMO_MODE !== "true") {
+  // Stop here rather than publish a site that can't work
+  const missing = isLocalOnly ? [] : getMissingSettings(loadEnv(mode, "."));
+  if (missing.length > 0) {
     throw new Error(
-      "Set VITE_DEMO_MODE=true: in Netlify's environment variables, or in a local .env file (see .env.example).",
+      `Missing settings: ${missing.join(", ")}. Set them for a real wedding site, or set only VITE_DEMO_MODE=true for the demo: in Netlify's environment variables, or in a local .env file (see .env.example).`,
     );
   }
 

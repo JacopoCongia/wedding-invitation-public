@@ -6,7 +6,7 @@ import {
   type NextOrObserver,
   type User,
 } from "firebase/auth";
-import { getDocFromServer } from "firebase/firestore";
+import { getDoc } from "firebase/firestore/lite";
 import { beforeEach, expect, test, vi } from "vitest";
 import { sendPasswordReset, signIn, watchAccess } from "./firebaseAuth";
 
@@ -17,9 +17,9 @@ const auth = vi.hoisted(() => ({
   languageCode: "",
 }));
 vi.mock("./firebase", () => ({ app: {}, db: {}, usesEmulators: false }));
-vi.mock("firebase/firestore", () => ({
+vi.mock("firebase/firestore/lite", () => ({
   doc: vi.fn(),
-  getDocFromServer: vi.fn(),
+  getDoc: vi.fn(),
 }));
 vi.mock("firebase/auth", () => ({
   browserLocalPersistence: {},
@@ -71,7 +71,7 @@ test("the reset email is in the website's language", async () => {
 
 test("a failed check of the admin list is reported, not taken as a no", async () => {
   const onChange = vi.fn();
-  vi.mocked(getDocFromServer).mockRejectedValue(error("unavailable"));
+  vi.mocked(getDoc).mockRejectedValue(error("unavailable"));
   watch(onChange).switchTo("couple");
   await vi.waitFor(() =>
     expect(onChange.mock.calls).toEqual([["checking"], ["unavailable"]]),
@@ -82,7 +82,7 @@ test.each(["signing out", "leaving the page"])(
   "a late answer is ignored after %s",
   async (action) => {
     let answer: (snapshot: object) => void = () => {};
-    vi.mocked(getDocFromServer).mockImplementation(
+    vi.mocked(getDoc).mockImplementation(
       () => new Promise((resolve) => (answer = resolve as typeof answer)),
     );
     vi.mocked(onAuthStateChanged).mockReturnValue(() => {});

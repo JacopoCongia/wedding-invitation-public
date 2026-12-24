@@ -1,5 +1,10 @@
 import { initializeApp } from "firebase/app";
-import { connectFirestoreEmulator, getFirestore } from "firebase/firestore";
+// The "lite" version asks the server every time and has no offline queue: a
+// request without a connection fails, instead of waiting and being sent later
+import {
+  connectFirestoreEmulator,
+  getFirestore,
+} from "firebase/firestore/lite";
 
 export const app = initializeApp({
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY,

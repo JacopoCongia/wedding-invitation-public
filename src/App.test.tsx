@@ -4,7 +4,7 @@ import { beforeEach, expect, test, vi } from "vitest";
 import App from "./App";
 import { renderWithProviders } from "./test/renderWithProviders";
 import { watchAccess } from "./utils/auth";
-import { fetchRsvps, sendRsvp } from "./utils/rsvps";
+import { fetchInvitation, fetchRsvps, sendRsvp } from "./utils/rsvps";
 
 // Still the real functions, but the tests can check how they were called
 vi.mock("./utils/rsvps", { spy: true });
@@ -161,8 +161,13 @@ test("outside the demo, /admin checks the admin list of the site's wedding", asy
 test("outside the demo, an RSVP goes to the site's wedding and the link's invitation", async () => {
   vi.stubEnv("VITE_DEMO_MODE", "false");
   vi.stubEnv("VITE_WEDDING_ID", "ours");
-  vi.mocked(sendRsvp).mockResolvedValue();
+  vi.mocked(fetchInvitation).mockResolvedValue({
+    status: "open",
+    maxGuests: 1,
+  });
+  vi.mocked(sendRsvp).mockResolvedValue({ status: "sent" });
   openAddress("/i/invite-1");
+  expect(fetchInvitation).toHaveBeenCalledWith("ours", "invite-1");
   expect(screen.queryByRole("link")).toBeNull();
 
   await userEvent.type(await screen.findByLabelText("Name"), "Ada");

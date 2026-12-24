@@ -17,7 +17,7 @@ cp .env.example .env
 npm run dev
 ```
 
-`VITE_DEMO_MODE=true` runs the demo: made-up RSVPs, and anything you send stays in your own browser. The build stops without it, because invite links don't work in the Firestore version yet.
+`VITE_DEMO_MODE=true` runs the demo: made-up RSVPs, and anything you send stays in your own browser. Any other value means a real wedding site, which needs every other setting in `.env.example`; the build stops if one is missing.
 
 <h3>Try the real version locally:</h3>
 
@@ -25,12 +25,12 @@ npm run dev
 npm run dev:emulators
 ```
 
-This runs the site with Firebase emulators on your own computer (needs Java 25+). No Firebase project is needed or contacted. The terminal prints made-up accounts for signing in at `/admin`, and everything is reset when you stop it.
+This runs the site with Firebase emulators on your own computer (needs Java 25+). No Firebase project is needed or contacted. The terminal prints made-up accounts for signing in at `/admin` and example invite links (open, one person, answered, revoked), and everything is reset when you stop it.
 
 <h3>Pages:</h3>
 
 - `/`: start page, only in the demo
-- `/i/:inviteId`: the guest's page, opened from their invite link (`/i/demo` in the demo)
+- `/i/:inviteId`: the guest's page, opened from their invite link (`/i/demo` in the demo). Each link can be answered once; after that it still shows the wedding details, but no form. A revoked link shows only a message
 - `/admin`: the couple's dashboard. On a real site they sign in first; the demo needs no login
 
 <h3>Give the couple access (real sites only):</h3>

@@ -67,7 +67,7 @@ function AdminPage({ weddingId }: AdminPageProps) {
               {getTranslation("admin_login.unavailable")}
             </p>
             <button type="button" onClick={tryAgain} className={BUTTON_CLASSES}>
-              {getTranslation("admin_login.try_again")}
+              {getTranslation("general.try_again")}
             </button>
           </>
         )}
