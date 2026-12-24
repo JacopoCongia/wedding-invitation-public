@@ -24,19 +24,18 @@ await env.withSecurityRulesDisabled(async (context) => {
   await save("local-wedding/admins/couple", {});
   await save("another-wedding/admins/other-couple", {});
 
-  const invitation = {
-    maxGuests: 3,
-    active: true,
-    createdAt: serverTimestamp(),
-  };
-  await save("local-wedding/invitations/local-open-invitation", {
-    ...invitation,
-    answered: false,
-  });
-  await save("local-wedding/invitations/local-used-invitation", {
-    ...invitation,
-    answered: true,
-  });
+  const saveInvitation = (inviteId: string, changes: object = {}) =>
+    save(`local-wedding/invitations/${inviteId}`, {
+      maxGuests: 3,
+      active: true,
+      answered: false,
+      createdAt: serverTimestamp(),
+      ...changes,
+    });
+  await saveInvitation("local-open-invitation");
+  await saveInvitation("local-single-invitation", { maxGuests: 1 });
+  await saveInvitation("local-used-invitation", { answered: true });
+  await saveInvitation("local-revoked-invitation", { active: false });
   await save("local-wedding/rsvps/local-used-invitation", {
     firstName: "Marta",
     lastName: "Ferri",
@@ -55,5 +54,11 @@ Local accounts, all with the password "${PASSWORD}":
   couple@example.com        admin of this wedding
   other-couple@example.com  admin of another wedding
   nobody@example.com        not an admin
-Open /admin to sign in, or /i/local-open-invitation as a guest.
+
+Links (if Vite picks another port below, use that one):
+  http://localhost:5173/admin                       the couple's sign-in
+  http://localhost:5173/i/local-open-invitation     open, up to 3 people
+  http://localhost:5173/i/local-single-invitation   open, one person
+  http://localhost:5173/i/local-used-invitation     already answered
+  http://localhost:5173/i/local-revoked-invitation  revoked
 `);

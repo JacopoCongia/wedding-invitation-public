@@ -1,4 +1,5 @@
-import { type FormState, type Rsvp } from "../types/rsvp-form";
+import { type Invitation } from "../types/invitation";
+import { type FormState, type Rsvp, type SendResult } from "../types/rsvp-form";
 
 // The demo's data layer: made-up RSVPs, plus the ones this visitor sends.
 // Everything stays in the visitor's browser.
@@ -90,12 +91,18 @@ const readSent = (): Rsvp[] => {
   }
 };
 
+// Always open, so visitors can try the form more than once
+export const fetchInvitation = async (): Promise<Invitation> => ({
+  status: "open",
+  maxGuests: 6,
+});
+
 export const fetchRsvps = async (): Promise<Rsvp[]> => [
   ...FAKE_RSVPS,
   ...readSent(),
 ];
 
-export const sendRsvp = async (form: FormState): Promise<void> => {
+export const sendRsvp = async (form: FormState): Promise<SendResult> => {
   const submittedAt = new Date();
   const sent = [
     ...readSent(),
@@ -106,4 +113,5 @@ export const sendRsvp = async (form: FormState): Promise<void> => {
   } catch {
     sentInMemory = sent;
   }
+  return { status: "sent" };
 };

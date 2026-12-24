@@ -1,3 +1,5 @@
+import { type Invitation } from "./invitation";
+
 export interface FormState {
   firstName: string;
   lastName: string;
@@ -20,3 +22,6 @@ export interface Rsvp extends FormState {
   id: string;
   submittedAt: Date;
 }
+
+// What became of an RSVP: sent, or else how the invitation is now
+export type SendResult = { status: "sent" } | Invitation;

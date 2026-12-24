@@ -9,9 +9,10 @@ import {
   signInWithEmailAndPassword,
   signOut as firebaseSignOut,
 } from "firebase/auth";
-import { doc, getDocFromServer } from "firebase/firestore";
+import { doc, getDoc } from "firebase/firestore/lite";
 import { type AccessStatus, type AuthProblem } from "../types/auth";
 import { app, db, usesEmulators } from "./firebase";
+import { withTimeout } from "./withTimeout";
 
 // Lighter than getAuth(), which also loads the code for Google-style pop-ups.
 // The sign-in is saved in the browser, so it survives a reload.
@@ -34,8 +35,8 @@ export const watchAccess = (
     onChange("checking");
     let status: AccessStatus;
     try {
-      const admin = await getDocFromServer(
-        doc(db, "weddings", weddingId, "admins", user.uid),
+      const admin = await withTimeout(
+        getDoc(doc(db, "weddings", weddingId, "admins", user.uid)),
       );
       status = admin.exists() ? "admin" : "not_admin";
     } catch (err) {

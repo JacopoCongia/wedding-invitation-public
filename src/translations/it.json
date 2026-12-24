@@ -5,7 +5,8 @@
     "first_name": "Nome",
     "last_name": "Cognome",
     "email": "Email",
-    "loading": "Caricamento..."
+    "loading": "Caricamento...",
+    "try_again": "Riprova"
   },
   "login": {
     "welcome_title": "Benvenuti al Nostro Matrimonio!",
@@ -27,6 +28,14 @@
     "title": "Pagina non trovata",
     "message": "Controlla l'indirizzo o apri di nuovo il link del tuo invito.",
     "start_link": "Vai alla pagina iniziale"
+  },
+  "invitation": {
+    "answered": "Abbiamo ricevuto la risposta a questo invito. Grazie!\nSe qualcosa è cambiato, contattaci direttamente.",
+    "revoked_title": "Questo link non è più attivo",
+    "revoked_message": "Se pensi che sia un errore, contattaci.",
+    "not_found_title": "Non troviamo questo invito",
+    "not_found_message": "Controlla di aver aperto il link completo, o chiedici di mandartelo di nuovo.",
+    "unavailable": "Non siamo riusciti a caricare il tuo invito. Controlla la connessione e riprova."
   },
   "guest_view": {
     "us_title": "Noi",
@@ -56,7 +65,12 @@
     "submit_rsvp": "Invia Conferma",
     "rsvp_success": "Grazie per la tua conferma!",
     "rsvp_error": "Si è verificato un errore nell'invio della conferma. Riprova.",
+    "rsvp_error_connection": "Non siamo riusciti a confermare che la tua risposta sia arrivata. Controlla la connessione e inviala di nuovo: non può essere contata due volte.",
+    "rsvp_error_seats": "I posti di questo invito sono cambiati, quindi abbiamo aggiornato gli accompagnatori. Controllali e invia di nuovo.",
     "rsvp_message_success": "La tua conferma è stata inviata con successo!\nGrazie per averci risposto.",
+    "privacy_note": "Usiamo questi dati solo per organizzare il matrimonio: chi viene, cosa mangia e come contattarti. Li leggiamo nella nostra area riservata e sono conservati su Google Firebase. Allergie ed esigenze alimentari sono facoltative: potremmo comunicarle al catering.",
+    "privacy_note_plus_ones": "Se aggiungi altri invitati, assicurati che siano d'accordo.",
+    "privacy_note_demo": "Questa è una demo: ciò che scrivi resta in questo browser e nessun altro lo riceve.",
     "sections": {
       "us_1": "Ciao! Siamo Luca & Giulia. La nostra storia è iniziata cinque anni fa con un caffè che si è trasformato in innumerevoli avventure. Dalle corse notturne per la pizza ai viaggi spontanei nel fine settimana, siamo stati partner nelle risate, nel supporto e in tutte le piccole cose che rendono la vita dolce.",
       "us_2": "Ora, siamo entusiasti di fare il prossimo grande passo: celebrare il nostro amore con tutti voi!",
@@ -81,8 +95,7 @@
     "failed": "Qualcosa è andato storto. Riprova.",
     "not_admin_title": "Questo account non può vedere le conferme",
     "not_admin_message": "Hai effettuato l'accesso, ma questo account non è nella lista di questo matrimonio. Esci per usarne un altro.",
-    "unavailable": "Non siamo riusciti a controllare il tuo account. Controlla internet e riprova.",
-    "try_again": "Riprova"
+    "unavailable": "Non siamo riusciti a controllare il tuo account. Controlla internet e riprova."
   },
   "couple_view": {
     "dashboard_title": "Pagina degli Sposi",

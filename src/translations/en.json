@@ -5,7 +5,8 @@
     "first_name": "Name",
     "last_name": "Last Name",
     "email": "Email",
-    "loading": "Loading..."
+    "loading": "Loading...",
+    "try_again": "Try again"
   },
   "login": {
     "welcome_title": "Welcome to Our Wedding!",
@@ -27,6 +28,14 @@
     "title": "Page not found",
     "message": "Check the address, or open the link in your invitation again.",
     "start_link": "Go to the start page"
+  },
+  "invitation": {
+    "answered": "We've received the answer to this invitation. Thank you!\nIf something has changed, please contact us directly.",
+    "revoked_title": "This link is no longer active",
+    "revoked_message": "If you think this is a mistake, please contact us.",
+    "not_found_title": "We can't find this invitation",
+    "not_found_message": "Check that you've opened the whole link, or ask us to send it again.",
+    "unavailable": "We couldn't load your invitation. Check your internet, then try again."
   },
   "guest_view": {
     "us_title": "About Us",
@@ -56,7 +65,12 @@
     "submit_rsvp": "Submit RSVP",
     "rsvp_success": "Thank you for your RSVP!",
     "rsvp_error": "There was an error submitting your RSVP. Please try again.",
+    "rsvp_error_connection": "We couldn't confirm that your answer arrived. Check your internet, then send it again: it can't be counted twice.",
+    "rsvp_error_seats": "The number of seats on this invitation has changed, so we've updated your plus ones. Check them, then send again.",
     "rsvp_message_success": "Your RSVP has been successfully submitted!\nThank you for letting us know.",
+    "privacy_note": "We use these details only to plan the wedding: who's coming, what everyone eats and how to reach you. We read them in our private area, and they're stored with Google Firebase. Allergies and dietary needs are optional: we may pass them on to the caterer.",
+    "privacy_note_plus_ones": "If you add other guests, please check that they agree.",
+    "privacy_note_demo": "This is a demo: what you type stays in this browser and nobody else receives it.",
     "sections": {
       "us_1": "Hi! We're Luca & Giulia. Our story started five years ago with a coffee that turned into countless adventures. From late-night pizza runs to spontaneous weekend trips, we've been partners in laughter, support, and all the little things that make life sweet. ",
       "us_2": "Now, we're excited to take the next big step—celebrating our love with all of you!",
@@ -81,8 +95,7 @@
     "failed": "Something went wrong. Please try again.",
     "not_admin_title": "This account can't see the RSVPs",
     "not_admin_message": "You're signed in, but this account isn't on this wedding's list. Sign out to use another one.",
-    "unavailable": "We couldn't check your account. Check your internet, then try again.",
-    "try_again": "Try again"
+    "unavailable": "We couldn't check your account. Check your internet, then try again."
   },
   "couple_view": {
     "dashboard_title": "Couple's Dashboard",
