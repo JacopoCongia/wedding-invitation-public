@@ -1,56 +1,77 @@
-import { useState, useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import { motion } from "motion/react";
-import Header from "./Header";
 import { useLanguage } from "../hooks/useLanguage";
-import { fetchRsvps } from "../utils/rsvps";
-import { firstLetterUppercase } from "../utils/firstLetterUppercase";
-
+import { type ManagedInvitation } from "../types/invitation";
 import { type Rsvp } from "../types/rsvp-form";
+import { fetchInvitations } from "../utils/invitations";
+import { fetchRsvps } from "../utils/rsvps";
+import Header from "./Header";
+import InvitationsTab from "./InvitationsTab";
+import RsvpDashboard from "./RsvpDashboard";
 
-// Define the types for the CouplePage component
 interface CouplePageProps {
   weddingId: string;
   onSignOut?: () => void; // left out in the demo, which has no login
 }
 
+const TABS = ["rsvps", "invitations"] as const;
+
 function CouplePage({ weddingId, onSignOut }: CouplePageProps) {
   const { getTranslation } = useLanguage();
   const [rsvps, setRsvps] = useState<Rsvp[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [hasError, setHasError] = useState(false);
+  const [invitations, setInvitations] = useState<ManagedInvitation[]>([]);
+  const [status, setStatus] = useState<"loading" | "loaded" | "failed">(
+    "loading",
+  );
+  const [attempt, setAttempt] = useState(1);
+  const [openTab, setOpenTab] = useState<(typeof TABS)[number]>("rsvps");
+  const tabButtons = useRef<Record<string, HTMLButtonElement | null>>({});
 
   useEffect(() => {
-    const loadRsvps = async () => {
-      try {
-        const fetchedRsvps = await fetchRsvps(weddingId);
-        // Newest first
-        setRsvps(
-          [...fetchedRsvps].sort(
-            (a, b) => b.submittedAt.getTime() - a.submittedAt.getTime(),
-          ),
-        );
-        setHasError(false);
-      } catch (err) {
-        console.error("Failed to fetch RSVPs:", err);
-        setHasError(true);
-      } finally {
-        setLoading(false);
-      }
+    let isStopped = false;
+    Promise.all([fetchRsvps(weddingId), fetchInvitations(weddingId)]).then(
+      ([loadedRsvps, loadedInvitations]) => {
+        if (isStopped) return;
+        setRsvps(loadedRsvps);
+        setInvitations(loadedInvitations);
+        setStatus("loaded");
+      },
+      (err) => {
+        console.error("Failed to load the RSVPs and invitations:", err);
+        if (!isStopped) setStatus("failed");
+      },
+    );
+    return () => {
+      isStopped = true;
     };
+  }, [weddingId, attempt]);
 
-    loadRsvps();
-  }, [weddingId]);
+  const tryAgain = () => {
+    setStatus("loading");
+    setAttempt((prev) => prev + 1);
+  };
 
-  // The database stores "regular"/"vegetarian"; show them in the current language
-  const getMenuLabel = (menu: string) => {
-    switch (menu) {
-      case "regular":
-        return getTranslation("guest_view.rsvp_regular_label");
-      case "vegetarian":
-        return getTranslation("guest_view.rsvp_vegetarian_label");
-      default:
-        return firstLetterUppercase(menu);
-    }
+  // Adds a new invitation, or replaces the old version of a changed one
+  const saveInvitation = (saved: ManagedInvitation) =>
+    setInvitations((prev) => [
+      ...prev.filter(({ id }) => id !== saved.id),
+      saved,
+    ]);
+
+  // null: the invitation no longer has an RSVP
+  const replaceRsvp = (inviteId: string, rsvp: Rsvp | null) =>
+    setRsvps((prev) => [
+      ...prev.filter(({ id }) => id !== inviteId),
+      ...(rsvp ? [rsvp] : []),
+    ]);
+
+  // Tab moves to the open tab only; the arrow keys switch between the tabs
+  const handleTabKey = (e: React.KeyboardEvent) => {
+    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+    e.preventDefault();
+    const other = openTab === "rsvps" ? "invitations" : "rsvps";
+    setOpenTab(other);
+    tabButtons.current[other]?.focus();
   };
 
   return (
@@ -61,7 +82,7 @@ function CouplePage({ weddingId, onSignOut }: CouplePageProps) {
       transition={{ duration: 0.4 }}
     >
       <Header />
-      <div>
+      <main className="min-h-[calc(100vh-60px)] bg-neutral-50 px-4 py-6 text-neutral-700">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <h1 className="text-3xl font-bold">
             {getTranslation("couple_view.dashboard_title")}
@@ -77,210 +98,83 @@ function CouplePage({ weddingId, onSignOut }: CouplePageProps) {
           )}
         </div>
 
-        {loading && <p>{getTranslation("general.loading")}</p>}
-
-        {hasError && (
-          <p className="text-red-500">
-            {getTranslation("couple_view.load_error")}
-          </p>
+        {status === "loading" && (
+          <p role="status">{getTranslation("general.loading")}</p>
         )}
 
-        {!loading && !hasError && (
-          <div>
-            {/* Stats for nerds */}
-            <div className="mb-6 grid grid-cols-1 gap-4 min-[600px]:grid-cols-2 min-[1200px]:grid-cols-4">
-              {/* Total RSVPs card */}
-              <div className="rounded-xl bg-fuchsia-50 p-4">
-                <h3 className="font-semibold">
-                  {getTranslation("couple_view.rsvp_count")}
-                </h3>
-                <p className="text-3xl font-bold">{rsvps.length}</p>
-              </div>
-              {/* Total Guests card */}
-              <div className="rounded-xl bg-amber-50 p-4">
-                <h3 className="font-semibold">
-                  {getTranslation("couple_view.total_guests")}
-                </h3>
-                <p className="text-3xl font-bold">
-                  {rsvps.reduce((total, rsvp) => {
-                    if (rsvp.attendance) {
-                      return total + 1 + rsvp.plusOnes.length;
-                    }
-                    return total;
-                  }, 0)}
-                </p>
-              </div>
-              {/* Total Regular Meals card */}
-              <div className="rounded-xl bg-blue-50 p-4">
-                <h3 className="font-semibold">
-                  {getTranslation("couple_view.total_regular_meals")}
-                </h3>
-                <p className="text-3xl font-bold">
-                  {rsvps.reduce((total, rsvp) => {
-                    const mainReg = rsvp.menu === "regular" ? 1 : 0;
-                    const plusReg = rsvp.plusOnes.filter(
-                      (p) => p.menu === "regular",
-                    ).length;
-                    return total + mainReg + plusReg;
-                  }, 0)}
-                </p>
-              </div>
-              {/* Total Vegetarian Meals card */}
-              <div className="rounded-xl bg-green-50 p-4">
-                <h3 className="font-semibold">
-                  {getTranslation("couple_view.total_vegetarian_meals")}
-                </h3>
-                <p className="text-3xl font-bold">
-                  {rsvps.reduce((total, rsvp) => {
-                    const mainVeg = rsvp.menu === "vegetarian" ? 1 : 0;
-                    const plusVeg = rsvp.plusOnes.filter(
-                      (p) => p.menu === "vegetarian",
-                    ).length;
-                    return total + mainVeg + plusVeg;
-                  }, 0)}
-                </p>
-              </div>
+        {status === "failed" && (
+          <>
+            <p role="alert" className="mb-4 text-red-600">
+              {getTranslation("couple_view.load_error")}
+            </p>
+            <button
+              type="button"
+              onClick={tryAgain}
+              className="cursor-pointer bg-emerald-800 px-6 py-3 text-neutral-50 select-none hover:opacity-85"
+            >
+              {getTranslation("general.try_again")}
+            </button>
+          </>
+        )}
+
+        {status === "loaded" && (
+          <>
+            <div
+              role="tablist"
+              aria-label={getTranslation("couple_view.dashboard_title")}
+              className="mb-6 flex border-b border-neutral-300"
+            >
+              {TABS.map((tab) => (
+                <button
+                  key={tab}
+                  ref={(button) => {
+                    tabButtons.current[tab] = button;
+                  }}
+                  type="button"
+                  role="tab"
+                  id={`${tab}-tab`}
+                  aria-selected={openTab === tab}
+                  aria-controls={`${tab}-panel`}
+                  tabIndex={openTab === tab ? 0 : -1}
+                  onClick={() => setOpenTab(tab)}
+                  onKeyDown={handleTabKey}
+                  className={`-mb-px cursor-pointer border-b-4 px-4 py-3 ${
+                    openTab === tab
+                      ? "border-emerald-800 font-semibold text-emerald-800"
+                      : "border-transparent hover:text-neutral-500"
+                  }`}
+                >
+                  {getTranslation(`couple_view.${tab}_tab`)}
+                </button>
+              ))}
             </div>
-            {/* END Stats for nerds */}
 
-            {rsvps.length === 0 ? (
-              <p>{getTranslation("couple_view.no_rsvps")}</p>
-            ) : (
-              <div className="overflow-x-auto">
-                <table className="min-w-full bg-neutral-50 text-nowrap">
-                  <thead>
-                    <tr className="bg-neutral-50">
-                      <th className="px-4 py-3 text-left font-semibold">
-                        {getTranslation("general.first_name")}
-                      </th>
-                      <th className="px-4 py-3 text-left font-semibold">
-                        {getTranslation("general.last_name")}
-                      </th>
-                      <th className="px-4 py-3 text-left font-semibold">
-                        {getTranslation("general.email")}
-                      </th>
-                      <th className="px-4 py-3 text-left font-semibold">
-                        {getTranslation("couple_view.attending_column")}
-                      </th>
-                      <th className="px-4 py-3 text-left font-semibold">
-                        {getTranslation("guest_view.rsvp_menu_label")}
-                      </th>
-                      <th className="px-4 py-3 text-left font-semibold">
-                        {getTranslation(
-                          "guest_view.rsvp_dietary_restrictions_label",
-                        )}
-                      </th>
-                      <th className="px-4 py-3 text-left font-semibold">
-                        {getTranslation("couple_view.plus_one_column")}
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {rsvps.map((rsvp, index) => (
-                      <tr
-                        key={rsvp.id}
-                        className={
-                          index % 2 === 0 ? "bg-white" : "bg-neutral-50"
-                        }
-                      >
-                        {/* Name */}
-                        <td className="border-b border-neutral-100 px-4 py-3">
-                          {firstLetterUppercase(rsvp.firstName)}
-                        </td>
-                        {/* Last Name */}
-                        <td className="border-b border-neutral-100 px-4 py-3">
-                          {firstLetterUppercase(rsvp.lastName)}
-                        </td>
-                        {/* Email */}
-                        <td className="border-b border-neutral-100 px-4 py-3">
-                          {rsvp.email}
-                        </td>
-                        {/* Attendance */}
-                        <td className="border-b border-neutral-100 px-4 py-3">
-                          <span
-                            className={`rounded-full px-2 py-1 text-xs font-medium ${
-                              rsvp.attendance
-                                ? "bg-green-100 text-green-800"
-                                : "bg-red-100 text-red-800"
-                            }`}
-                          >
-                            {rsvp.attendance
-                              ? `✓ ${getTranslation("general.yes")}`
-                              : `✗ ${getTranslation("general.no")}`}
-                          </span>
-                        </td>
-                        {/* Menu */}
-                        <td className="border-b border-neutral-100 px-4 py-3">
-                          {rsvp.menu && (
-                            <span
-                              className={`rounded-full px-2 py-1 text-xs font-medium ${
-                                rsvp.menu === "vegetarian"
-                                  ? "bg-green-100 text-green-800"
-                                  : "bg-blue-100 text-blue-800"
-                              }`}
-                            >
-                              {getMenuLabel(rsvp.menu)}
-                            </span>
-                          )}
-                        </td>
-                        <td className="border-b border-neutral-100 px-4 py-3">
-                          {rsvp.menu && rsvp.dietaryRestrictions && (
-                            <span className="font-regular text-[0.9rem]">
-                              {firstLetterUppercase(rsvp.dietaryRestrictions)}
-                            </span>
-                          )}
-                        </td>
-                        {/* Plus Ones */}
-                        <td className="border-b border-neutral-100 px-4 py-3">
-                          {rsvp.plusOnes.length > 0 ? (
-                            <div className="space-y-3">
-                              {rsvp.plusOnes.map((plusOne, idx) => (
-                                <div key={idx} className="text-sm">
-                                  {/* Plus One Name and Last Name */}
-                                  <span className="font-medium">
-                                    {firstLetterUppercase(plusOne.firstName)}{" "}
-                                    {firstLetterUppercase(plusOne.lastName)}
-                                  </span>
-                                  {/* Plus One Menu */}
-                                  <span
-                                    className={`ml-2 rounded-full px-2 py-1 text-xs ${
-                                      plusOne.menu === "vegetarian"
-                                        ? "bg-green-100 text-green-800"
-                                        : "bg-blue-100 text-blue-800"
-                                    }`}
-                                  >
-                                    {getMenuLabel(plusOne.menu)}
-                                  </span>
-                                  {/* Plus One Dietary Restrictions */}
-                                  <span>
-                                    {plusOne.dietaryRestrictions && (
-                                      <span className="font-regular ml-2 text-[0.8rem]">
-                                        (
-                                        {firstLetterUppercase(
-                                          plusOne.dietaryRestrictions,
-                                        )}
-                                        )
-                                      </span>
-                                    )}
-                                  </span>
-                                </div>
-                              ))}
-                            </div>
-                          ) : (
-                            <span className="text-sm text-gray-400">
-                              {getTranslation("guest_view.rsvp_selection_none")}
-                            </span>
-                          )}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </div>
+            {/* The closed tab is only hidden, so nothing typed there is lost */}
+            <div
+              role="tabpanel"
+              id="rsvps-panel"
+              aria-labelledby="rsvps-tab"
+              hidden={openTab !== "rsvps"}
+            >
+              <RsvpDashboard rsvps={rsvps} invitations={invitations} />
+            </div>
+            <div
+              role="tabpanel"
+              id="invitations-panel"
+              aria-labelledby="invitations-tab"
+              hidden={openTab !== "invitations"}
+            >
+              <InvitationsTab
+                weddingId={weddingId}
+                invitations={invitations}
+                rsvps={rsvps}
+                onInvitationSaved={saveInvitation}
+                onRsvpChange={replaceRsvp}
+              />
+            </div>
+          </>
         )}
-      </div>
+      </main>
     </motion.div>
   );
 }

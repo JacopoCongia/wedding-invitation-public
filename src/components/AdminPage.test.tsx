@@ -4,10 +4,15 @@ import { beforeEach, expect, test, vi } from "vitest";
 import { renderWithProviders } from "../test/renderWithProviders";
 import { type AccessStatus } from "../types/auth";
 import { sendPasswordReset, signIn, signOut, watchAccess } from "../utils/auth";
+import { fetchInvitations } from "../utils/invitations";
 import { fetchRsvps } from "../utils/rsvps";
 import AdminPage from "./AdminPage";
 
 vi.mock("../utils/rsvps", () => ({ fetchRsvps: vi.fn() }));
+vi.mock("../utils/invitations", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  fetchInvitations: vi.fn(),
+}));
 vi.mock("../utils/auth", () => ({
   watchAccess: vi.fn(),
   signIn: vi.fn(),
@@ -34,6 +39,7 @@ const typePassword = () =>
 beforeEach(() => {
   vi.resetAllMocks();
   vi.mocked(fetchRsvps).mockResolvedValue([]);
+  vi.mocked(fetchInvitations).mockResolvedValue([]);
   vi.mocked(watchAccess).mockImplementation((_, onChange) => {
     report = onChange;
     return stopWatching;
@@ -50,6 +56,7 @@ test.each<[AccessStatus | undefined, string]>([
   openPage(status);
   expect(screen.getByText(text, { exact: false })).toBeInTheDocument();
   expect(fetchRsvps).not.toHaveBeenCalled();
+  expect(fetchInvitations).not.toHaveBeenCalled();
 });
 
 test("an admin sees this wedding's dashboard and can sign out", async () => {

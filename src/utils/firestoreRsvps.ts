@@ -5,6 +5,7 @@ import {
   getDocs,
   serverTimestamp,
   writeBatch,
+  type QueryDocumentSnapshot,
 } from "firebase/firestore/lite";
 import { type Invitation } from "../types/invitation";
 import { type FormState, type Rsvp, type SendResult } from "../types/rsvp-form";
@@ -32,19 +33,21 @@ export const fetchInvitation = async (
   return { status: "open", maxGuests: data.maxGuests };
 };
 
+export const toRsvp = (rsvp: QueryDocumentSnapshot): Rsvp => {
+  const data = rsvp.data();
+  return {
+    ...(data as FormState),
+    id: rsvp.id,
+    submittedAt: data.submittedAt.toDate(),
+  };
+};
+
 // Only the wedding's own couple is allowed to do this (see firestore.rules)
 export const fetchRsvps = async (weddingId: string): Promise<Rsvp[]> => {
   const snapshot = await withTimeout(
     getDocs(collection(db, "weddings", weddingId, "rsvps")),
   );
-  return snapshot.docs.map((rsvp) => {
-    const data = rsvp.data();
-    return {
-      ...(data as FormState),
-      id: rsvp.id,
-      submittedAt: data.submittedAt.toDate(),
-    };
-  });
+  return snapshot.docs.map(toRsvp);
 };
 
 // The RSVP and the invitation's "answered" mark are saved together or not at
