@@ -24,18 +24,30 @@ await env.withSecurityRulesDisabled(async (context) => {
   await save("local-wedding/admins/couple", {});
   await save("another-wedding/admins/other-couple", {});
 
-  const saveInvitation = (inviteId: string, changes: object = {}) =>
-    save(`local-wedding/invitations/${inviteId}`, {
+  const saveInvitation = async (
+    inviteId: string,
+    label: string,
+    changes: object = {},
+  ) => {
+    await save(`local-wedding/invitations/${inviteId}`, {
       maxGuests: 3,
       active: true,
       answered: false,
       createdAt: serverTimestamp(),
       ...changes,
     });
-  await saveInvitation("local-open-invitation");
-  await saveInvitation("local-single-invitation", { maxGuests: 1 });
-  await saveInvitation("local-used-invitation", { answered: true });
-  await saveInvitation("local-revoked-invitation", { active: false });
+    await save(`local-wedding/invitationLabels/${inviteId}`, { label });
+  };
+  await saveInvitation("local-open-invitation", "Zia Carla e famiglia");
+  await saveInvitation("local-single-invitation", "Tommaso (università)", {
+    maxGuests: 1,
+  });
+  await saveInvitation("local-used-invitation", "Famiglia Ferri", {
+    answered: true,
+  });
+  await saveInvitation("local-revoked-invitation", "Coro di Giulia", {
+    active: false,
+  });
   await save("local-wedding/rsvps/local-used-invitation", {
     firstName: "Marta",
     lastName: "Ferri",

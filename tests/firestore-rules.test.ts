@@ -329,6 +329,28 @@ describe("managing invitations", () => {
     await assertFails(sendRsvp(guest, INVITE));
   });
 
+  test("only the couple can change the seats and label", async () => {
+    const changeSeats = (db: Firestore) =>
+      updateDoc(at(db, `invitations/${INVITE}`), { maxGuests: 2 });
+    const changeLabel = (db: Firestore) =>
+      setDoc(at(db, `invitationLabels/${INVITE}`), { label: "Nonni" });
+    for (const change of [changeSeats, changeLabel]) {
+      await assertFails(change(guest));
+      await assertFails(change(otherAdmin));
+      await assertSucceeds(change(admin));
+    }
+  });
+
+  test("a change must keep the seats valid and the creation date", async () => {
+    for (const bad of [
+      { maxGuests: 0 },
+      { maxGuests: 7 },
+      { createdAt: serverTimestamp() },
+    ]) {
+      await assertFails(updateDoc(at(admin, `invitations/${INVITE}`), bad));
+    }
+  });
+
   test("an invitation needs a long ID and valid values", async () => {
     await assertFails(create(admin, "short"));
     for (const bad of [

@@ -1,4 +1,4 @@
-import { act, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test, vi } from "vitest";
 import App from "./App";
@@ -125,6 +125,53 @@ test("an RSVP sent in the demo shows up first in the couple's dashboard", async 
   await userEvent.click(screen.getByRole("link", { name: "Couple View" }));
   const [, firstRow] = await screen.findAllByRole("row");
   expect(firstRow).toHaveTextContent("ada@example.com");
+});
+
+test("in the demo, a new invitation can be opened, answered and reset", async () => {
+  openAddress("/admin");
+  await userEvent.click(
+    await screen.findByRole("tab", { name: "Invitations" }),
+  );
+  await userEvent.type(screen.getByLabelText("Who it's for"), "Zio Piero");
+  await userEvent.selectOptions(screen.getByLabelText("Seats"), "1");
+  await userEvent.click(
+    screen.getByRole("button", { name: "Create invitation" }),
+  );
+  const find = async () => within((await screen.findAllByRole("listitem"))[0]);
+  expect((await find()).getByText("Zio Piero")).toBeInTheDocument();
+  // No clipboard in these tests, so the page shows the link instead
+  await userEvent.click((await find()).getByText("Copy link"));
+  const link = (await find()).getByLabelText<HTMLInputElement>(
+    "Invitation link",
+  ).value;
+  cleanup();
+
+  openAddress(new URL(link).pathname);
+  await userEvent.type(await screen.findByLabelText("Name"), "Piero");
+  await userEvent.type(screen.getByLabelText("Last Name"), "Neri");
+  await userEvent.type(screen.getByLabelText("Email"), "piero@example.com");
+  await userEvent.click(screen.getByLabelText("Yes"));
+  await userEvent.click(screen.getByLabelText("Regular"));
+  expect(screen.queryByText("Number of Plus Ones")).toBeNull(); // one seat
+  await userEvent.click(screen.getByRole("button", { name: "Submit RSVP" }));
+  await screen.findByText(/Your RSVP has been successfully submitted/);
+  cleanup();
+
+  openAddress("/admin");
+  const [, firstRow] = await screen.findAllByRole("row");
+  expect(firstRow).toHaveTextContent(/^Zio Piero.*piero@example\.com/);
+  await userEvent.click(screen.getByRole("tab", { name: "Invitations" }));
+  await userEvent.click((await find()).getByText("Delete answer"));
+  await userEvent.click(screen.getByText("Delete for good"));
+  expect(
+    await (await find()).findByText("Waiting for an answer"),
+  ).toBeInTheDocument();
+  cleanup();
+
+  openAddress(new URL(link).pathname);
+  expect(
+    await screen.findByRole("button", { name: "Submit RSVP" }),
+  ).toBeInTheDocument();
 });
 
 test("the demo's dashboard needs no login", async () => {
