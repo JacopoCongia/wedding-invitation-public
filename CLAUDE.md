@@ -25,8 +25,8 @@ Wedding website (public demo): event info for guests, an RSVP form, and a dashbo
 
 - Vitest + React Testing Library (jsdom). Tests sit next to the code as `*.test.ts(x)`; config is in `vite.config.ts`.
 - Render components with `renderWithProviders` from `src/test/`. Tests run in English by default (`src/test/setup.ts`).
-- Mock `src/utils/rsvps.ts` and `src/utils/invitations.ts` in component tests. Tests run in demo mode, so they never reach a real database.
-- The Firestore data layer is tested against the emulator with the real rules, in `tests/firestore-rsvps.test.ts` (guests) and `tests/firestore-invitations.test.ts` (couple). Lost connections are simulated there by replacing `fetch`.
+- Mock `src/utils/rsvps.ts`, `src/utils/invitations.ts` and `src/utils/content.ts` in component tests. Tests run in demo mode, so they never reach a real database.
+- The Firestore data layer is tested against the emulator with the real rules, in `tests/firestore-rsvps.test.ts` (guests), `tests/firestore-content.test.ts` (the wedding's text) and `tests/firestore-invitations.test.ts` (couple). Lost connections are simulated there by replacing `fetch`.
 - Every bug fix gets a regression test and every new feature gets tests.
 - The login (`src/utils/firebaseAuth.ts`) is tested against both emulators in `tests/firebase-auth.test.ts`. Situations the emulator can't produce (no connection, too many attempts) are in `src/utils/firebaseAuth.test.ts`. Mock `src/utils/auth.ts` in component tests.
 - Security rules live in `firestore.rules`, their tests in `tests/firestore-rules.test.ts`. Any rule change needs a test for what it allows and what it refuses.
@@ -35,10 +35,12 @@ Wedding website (public demo): event info for guests, an RSVP form, and a dashbo
 ## Structure
 
 - `src/App.tsx` — the routes, with `AnimatePresence` for the transitions: `/` (start page, demo only), `/i/:inviteId` (guests), `/admin` (couple: straight to the dashboard in the demo, `AdminPage` otherwise), anything else is `NotFoundPage`
-- `src/components/` — `LoginPage` (the demo's start page, no real auth), `GuestPage` (loads the invitation, then shows the sections + `RSVP`, or a message), `AdminPage` (decides who sees the dashboard), `SignInForm`, `CouplePage` (loads the couple's data and shows two tabs: `RsvpDashboard` and `InvitationsTab`, with `InvitationForm`, `InvitationItem` and `Dialog`), `NotFoundPage`, `Header`, `Sidebar`, `Section`
+- `src/components/` — `LoginPage` (the demo's start page, no real auth), `GuestPage` (loads the invitation and, only if it's open or answered, the wedding's text; then shows the sections + `RSVP`, or a message), `AdminPage` (decides who sees the dashboard), `SignInForm`, `CouplePage` (loads the couple's data and shows two tabs: `RsvpDashboard` and `InvitationsTab`, with `InvitationForm`, `InvitationItem` and `Dialog`), `NotFoundPage`, `Header`, `Sidebar`, `Section`
 - `src/contexts/` + `src/hooks/` — `LanguageProvider`/`useLanguage` and `MenuProvider`/`useMenu`
-- `src/translations/{it,en}.json` — all UI text. Never hardcode strings: add the key to **both** files and use `getTranslation("section.key")`
-- `src/utils/rsvps.ts` (guests, and the list of RSVPs) and `src/utils/invitations.ts` (what the couple does with invitations) — the only data access components may use. Each loads its demo or Firestore version (`demoRsvps.ts`/`firestoreRsvps.ts`, `demoInvitations.ts`/`firestoreInvitations.ts`). The demo's data is in `demoStore.ts`
+- `src/translations/{it,en}.json` — all UI text, in groups one level deep. Never hardcode strings: add the key to **both** files and use `getTranslation("group.name")`
+- `src/types/language.tsx` — `TranslationKey` comes from `en.json`, so a wrong key fails `npm run build`. Keep keys built from variables typed too (``getTranslation(`header.${id}`)`` with a typed `id`); never cast a key to `string`
+- `src/utils/rsvps.ts` (guests, and the list of RSVPs), `src/utils/invitations.ts` (what the couple does with invitations) and `src/utils/content.ts` (the wedding's own text) — the only data access components may use. Each loads its demo or Firestore version (`demoRsvps.ts`/`firestoreRsvps.ts`, `demoInvitations.ts`/`firestoreInvitations.ts`, `demoContent.ts`/`firestoreContent.ts`). The demo's invitations and RSVPs are in `demoStore.ts`
+- `src/utils/weddingText.ts` — checks what was typed in the Firebase console (anything missing or of the wrong type counts as missing) and picks a text in the page's language, or else in the other one. A section without any text is hidden, and so are its links
 - The couple's changes either succeed or throw when they can't be confirmed, after checking what is stored now. All are safe to repeat: a new invitation keeps its ID until it's surely created, and `resetRsvp` deletes only the RSVP the couple saw, never a newer one
 - For the couple, an invitation is answered when an RSVP with the same ID exists; the rules keep the `answered` mark in step
 - In `src/`, always import Firestore from `firebase/firestore/lite`: it has no offline queue, so a failed RSVP is never sent later by surprise. When sending fails, `sendRsvp` reads the invitation again to find out whether the RSVP arrived anyway
@@ -60,12 +62,12 @@ Listed in `.env.example`; real values go in `.env`, never committed.
 
 ## Target architecture (agreed, partly built)
 
-Built: the security rules, the data layer, the demo, the routes, the couple's login, the guests' invite links and the Invitations tab. The rest is tracked as GitHub issues. Build toward this; don't reintroduce what it replaces.
+Built: the security rules, the data layer, the demo, the routes, the couple's login, the guests' invite links, the Invitations tab and the wedding's text in Firestore. The rest is tracked as GitHub issues. Build toward this; don't reintroduce what it replaces.
 
 - **One Firebase project**, for real weddings. The portfolio demo (`VITE_DEMO_MODE`) uses the same code but keeps fake data in the visitor's browser and never contacts Firebase. It keeps the "Guest View / Couple View" buttons. "Guest View" (`/i/demo`) always stays open, and each answer sent there gets its own invitation; every other demo link behaves like a real one, but only in that browser.
 - **One site per wedding**: each wedding gets its own Netlify site from this repo, with its ID in `VITE_WEDDING_ID`. The ID isn't in the addresses, so invite links stay short.
 - **Multi-wedding data model** in Firestore:
-  - `weddings/{weddingId}` — `content` (it/en text: date, venue, menu…). Readable by anyone who knows the wedding ID, so no secrets
+  - `weddings/{weddingId}` — `content`: `it` and `en`, each with `us`, `where_and_when`, `menu`, `gift` and `picture_alt`, plus `picture_url` and `picture_credit` (example in `README.md`). All optional and typed by hand in the Firebase console. Readable by anyone who knows the wedding ID, so no secrets
   - `…/admins/{uid}` — one document per admin, added in the Firebase console
   - `…/invitations/{inviteId}` — `maxGuests` (1–6), `active`, `answered`, `createdAt`. Guests can read this document, so nothing private goes in it
   - `…/invitationLabels/{inviteId}` — the couple's private label
@@ -75,7 +77,7 @@ Built: the security rules, the data layer, the demo, the routes, the couple's lo
 - **Security rules**: invitations can be read by ID but never listed; RSVP create only for an active invitation, within its seat limit, and only if none exists yet; admins read only their own wedding. Add App Check.
 - **Couple** signs in with Firebase Auth, by email and password. No sign-up page: accounts and `admins` documents are created in the Firebase console, and public sign-up is switched off there. "Forgot your password?" makes Firebase send its own reset email. Admin panel = RSVP dashboard + Invitations tab (create, change label and seats, copy link, revoke and undo, reset RSVP). It doesn't edit wedding content.
 - **Routing**: `/i/:inviteId` and `/admin`, with a Netlify rewrite of all paths to `index.html`.
-- **Content**: UI strings stay in `src/translations/*.json`; wedding-specific text moves to Firestore. The repo is public: never commit real wedding details or guest data.
+- **Content**: UI strings stay in `src/translations/*.json`; wedding-specific text is in Firestore, and the demo's in `demoContent.ts`. The repo is public: never commit real wedding details or guest data.
 - **No automated emails** to guests. Confirmation emails are backlog only.
 - RSVPs include dietary restrictions (sensitive under GDPR): collect only what's needed. The form's privacy note (`guest_view.privacy_note`) was approved by the user: keep it true, and ask before changing it.
 

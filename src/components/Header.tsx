@@ -2,16 +2,23 @@ import { useState, useEffect } from "react";
 import { Link } from "wouter";
 import { useLanguage } from "../hooks/useLanguage";
 import { useMenu } from "../hooks/useMenu";
+import { type Language } from "../types/language";
+import { type SectionId } from "../types/navlinks";
 import { getNavigationLinks } from "../utils/getNavigationLinks";
+import { isDarkSection } from "../utils/isDarkSection";
 import { isDemoMode } from "../utils/site";
 
 interface HeaderProps {
-  showNavigation?: boolean;
+  sections?: SectionId[]; // the page's sections, if it has any to link to
 }
 
-function Header({ showNavigation = false }: HeaderProps) {
+const NO_SECTIONS: SectionId[] = [];
+
+function Header({ sections = NO_SECTIONS }: HeaderProps) {
+  const showNavigation = sections.length > 0;
+
   // State to manage the current section for scrolling
-  const [currentSection, setCurrentSection] = useState("");
+  const [currentSection, setCurrentSection] = useState<SectionId | null>(null);
 
   // Use the custom hook to access the language context
   const { getTranslation, setLanguage } = useLanguage();
@@ -19,7 +26,7 @@ function Header({ showNavigation = false }: HeaderProps) {
   // Use the custom hook to access the menu context
   const { isMenuOpen, toggleMenu, closeMenu } = useMenu();
 
-  const links = getNavigationLinks(getTranslation);
+  const links = getNavigationLinks(getTranslation, sections);
 
   // Define the header themes
   const HEADER_THEMES = {
@@ -27,32 +34,27 @@ function Header({ showNavigation = false }: HeaderProps) {
     dark: "bg-neutral-700 text-neutral-50",
   } as const;
 
-  // Set of sections that should have a dark header
-  const darkSections = new Set(["where_and_when", "gift"]);
+  // The header is dark over a light section, and the other way around
+  const isDark =
+    currentSection !== null && !isDarkSection(sections, currentSection);
 
   // Function to get the current header classes based on the section
   const getHeaderClasses = () => {
-    return darkSections.has(currentSection)
-      ? HEADER_THEMES.dark
-      : HEADER_THEMES.light;
+    return isDark ? HEADER_THEMES.dark : HEADER_THEMES.light;
   };
   // Function to get the icon classes based on the current section
   const getIconClasses = () => {
-    return darkSections.has(currentSection)
-      ? "text-neutral-50"
-      : "text-neutral-700";
+    return isDark ? "text-neutral-50" : "text-neutral-700";
   };
 
   // Function to handle language change
-  const handleLanguageChange = (lang: "en" | "it") => {
+  const handleLanguageChange = (lang: Language) => {
     setLanguage(lang);
   };
 
   // Effect to handle scroll events and update the current section
   useEffect(() => {
     const handleScroll = () => {
-      const sections = ["us", "where_and_when", "menu", "gift", "rsvp"];
-
       // Check each section to see if it's currently in view
       for (const sectionId of sections) {
         const element = document.getElementById(sectionId);
@@ -69,10 +71,10 @@ function Header({ showNavigation = false }: HeaderProps) {
 
     window.addEventListener("scroll", handleScroll);
     return () => window.removeEventListener("scroll", handleScroll); // Remove event listener on unmount (when the component is removed from the DOM)
-  }, []);
+  }, [sections]);
 
   // Function to handle the click event and scroll to the section with the corresponding ID
-  const handleClick = (id: string) => {
+  const handleClick = (id: SectionId) => {
     const element = document.getElementById(id);
     if (element) {
       element.scrollIntoView({ behavior: "smooth" });

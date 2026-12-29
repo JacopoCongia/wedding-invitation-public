@@ -1,11 +1,16 @@
 import { useRef, useEffect } from "react";
 import { Link } from "wouter";
+import { type SectionId } from "../types/navlinks";
 import { getNavigationLinks } from "../utils/getNavigationLinks";
 import { useLanguage } from "../hooks/useLanguage";
 import { useMenu } from "../hooks/useMenu";
 import { isDemoMode } from "../utils/site";
 
-function Sidebar() {
+interface SidebarProps {
+  sections: SectionId[];
+}
+
+function Sidebar({ sections }: SidebarProps) {
   // Use the custom hook to access the language context
   const { getTranslation } = useLanguage();
   const sidebarRef = useRef<HTMLDivElement>(null);
@@ -16,7 +21,7 @@ function Sidebar() {
   // The browser's Back button can leave the page with the menu still open
   useEffect(() => closeMenu, [closeMenu]);
 
-  const links = getNavigationLinks(getTranslation);
+  const links = getNavigationLinks(getTranslation, sections);
 
   // Map through the links and render buttons for each link
   const content = links.map((link) => (
@@ -30,7 +35,7 @@ function Sidebar() {
   ));
 
   // Function to handle the click event and scroll to the section with the corresponding ID
-  const handleClick = (id: string) => {
+  const handleClick = (id: SectionId) => {
     const element = document.getElementById(id);
     if (element) {
       element.scrollIntoView({ behavior: "smooth" });

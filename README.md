@@ -35,6 +35,33 @@ This runs the site with Firebase emulators on your own computer (needs Java 25+)
   - RSVPs: totals and every answer, with the invitation it belongs to
   - Invitations: who hasn't answered yet, and everything to manage invitations: create one, copy its link, change its private label or seats, revoke it (and undo that), or delete an answer so the guest can send a new one
 
+<h3>Write the wedding's text (real sites only):</h3>
+
+The names, date, venue, menu and gifts aren't in this repository: guests' pages read them from Firestore. In the Firebase console, open Firestore Database and add a map called `content` to the document `weddings/{VITE_WEDDING_ID}`:
+
+```yaml
+content: # map
+  it: # map
+    us: "Ciao! Siamo Anna e Marco.\nVi aspettiamo!"
+    where_and_when: "Ci sposiamo il 12 maggio alle 15:30, in riva al lago."
+    menu: "Piatti della tradizione, anche in versione vegetariana."
+    gift: "Il regalo più bello è la vostra presenza."
+    picture_alt: "Anna e Marco al mare"
+  en: # map
+    us: "Hi! We're Anna and Marco.\nSee you there!"
+    where_and_when: "We're getting married on May 12 at 3:30 PM, by the lake."
+    menu: "Traditional dishes, with vegetarian versions."
+    gift: "Your presence is the best gift."
+    picture_alt: "Anna and Marco by the sea"
+  picture_url: "https://example.com/anna-and-marco.jpg"
+  picture_credit: "Photo: Zia Carla"
+```
+
+- **Never write anything private there**, for example bank details: anyone who knows the wedding ID can read all of `content`, even without an invite link.
+- Every value is a string, typed without the quotes. Type `\n` where a new paragraph should start.
+- Everything is optional. A text in only one language is shown in both; a section with no text at all disappears, together with its links. The RSVP form always stays.
+- `picture_url` is the address of a picture that is already online, `picture_alt` describes it for people who can't see it, and `picture_credit` appears under it. Without `picture_url` there is no picture.
+
 <h3>Give the couple access (real sites only):</h3>
 
 There is no sign-up page. In the Firebase console:

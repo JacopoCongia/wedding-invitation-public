@@ -4,10 +4,12 @@ import { beforeEach, expect, test, vi } from "vitest";
 import App from "./App";
 import { renderWithProviders } from "./test/renderWithProviders";
 import { watchAccess } from "./utils/auth";
+import { fetchContent } from "./utils/content";
 import { fetchInvitation, fetchRsvps, sendRsvp } from "./utils/rsvps";
 
 // Still the real functions, but the tests can check how they were called
 vi.mock("./utils/rsvps", { spy: true });
+vi.mock("./utils/content", { spy: true });
 vi.mock("./utils/auth", () => ({ watchAccess: vi.fn() }));
 
 const openAddress = (address: string) => {
@@ -212,12 +214,14 @@ test("outside the demo, an RSVP goes to the site's wedding and the link's invita
     status: "open",
     maxGuests: 1,
   });
+  vi.mocked(fetchContent).mockResolvedValue({ it: {}, en: {} });
   vi.mocked(sendRsvp).mockResolvedValue({ status: "sent" });
   openAddress("/i/invite-1");
   expect(fetchInvitation).toHaveBeenCalledWith("ours", "invite-1");
   expect(screen.queryByRole("link")).toBeNull();
 
   await userEvent.type(await screen.findByLabelText("Name"), "Ada");
+  expect(fetchContent).toHaveBeenCalledWith("ours");
   await userEvent.type(screen.getByLabelText("Last Name"), "Rossi");
   await userEvent.type(screen.getByLabelText("Email"), "ada@example.com");
   await userEvent.click(screen.getByLabelText("No"));

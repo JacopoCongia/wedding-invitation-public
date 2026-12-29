@@ -10,7 +10,6 @@
   },
   "login": {
     "welcome_title": "Benvenuti al Nostro Matrimonio!",
-    "password_prompt": "Seleziona un'opzione per procedere.",
     "guest_button": "Entra come Ospite",
     "couple_button": "Entra come Coppia"
   },
@@ -63,22 +62,13 @@
     "rsvp_validation_attendance": "Seleziona se parteciperai.",
     "rsvp_validation_menu": "Seleziona una preferenza per il menù.",
     "submit_rsvp": "Invia Conferma",
-    "rsvp_success": "Grazie per la tua conferma!",
     "rsvp_error": "Si è verificato un errore nell'invio della conferma. Riprova.",
     "rsvp_error_connection": "Non siamo riusciti a confermare che la tua risposta sia arrivata. Controlla la connessione e inviala di nuovo: non può essere contata due volte.",
     "rsvp_error_seats": "I posti di questo invito sono cambiati, quindi abbiamo aggiornato gli accompagnatori. Controllali e invia di nuovo.",
     "rsvp_message_success": "La tua conferma è stata inviata con successo!\nGrazie per averci risposto.",
     "privacy_note": "Usiamo questi dati solo per organizzare il matrimonio: chi viene, cosa mangia e come contattarti. Li leggiamo nella nostra area riservata e sono conservati su Google Firebase. Allergie ed esigenze alimentari sono facoltative: potremmo comunicarle al catering.",
     "privacy_note_plus_ones": "Se aggiungi altri invitati, assicurati che siano d'accordo.",
-    "privacy_note_demo": "Questa è una demo: ciò che scrivi resta in questo browser e nessun altro lo riceve.",
-    "sections": {
-      "us_1": "Ciao! Siamo Luca & Giulia. La nostra storia è iniziata cinque anni fa con un caffè che si è trasformato in innumerevoli avventure. Dalle corse notturne per la pizza ai viaggi spontanei nel fine settimana, siamo stati partner nelle risate, nel supporto e in tutte le piccole cose che rendono la vita dolce.",
-      "us_2": "Ora, siamo entusiasti di fare il prossimo grande passo: celebrare il nostro amore con tutti voi!",
-      "us_3": "Non vediamo l'ora di condividere questo giorno speciale circondati dalle persone che hanno fatto parte del nostro viaggio.",
-      "where_and_when": "Ci sposeremo il 15 giugno 2024, nella bellissima campagna. La cerimonia avrà luogo alle 16:00, seguita da un ricevimento pieno di amore, risate e balli!",
-      "menu": "Abbiamo curato un menù che riflette i nostri sapori preferiti. Dagli antipasti ai dessert, non vediamo l'ora che tu possa indulgere in questo viaggio culinario con noi!",
-      "gift_registry": "La tua presenza al nostro matrimonio è il regalo più grande di tutti! Tuttavia, se desideri onorarci con un regalo, abbiamo creato un registro per aiutarti."
-    }
+    "privacy_note_demo": "Questa è una demo: ciò che scrivi resta in questo browser e nessun altro lo riceve."
   },
   "admin_login": {
     "title": "Accesso degli sposi",
@@ -105,9 +95,7 @@
     "total_vegetarian_meals": "Totale Pasti Vegetariani",
     "no_rsvps": "Nessuna conferma al momento :(",
     "load_error": "Non siamo riusciti a caricare le conferme e gli inviti. Controlla internet e riprova.",
-    "guest_list": "Lista Ospiti",
     "plus_one_column": "Accompagnatori",
-    "menu_column": "Menù",
     "attending_column": "Partecipa",
     "rsvps_tab": "Conferme",
     "invitations_tab": "Inviti",

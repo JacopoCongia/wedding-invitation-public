@@ -5,6 +5,7 @@ import { sendRsvp } from "../utils/rsvps";
 import { isDemoMode } from "../utils/site";
 
 import { type Invitation } from "../types/invitation";
+import { type TranslationKey } from "../types/language";
 import { type FormState } from "../types/rsvp-form";
 
 interface RSVPProps {
@@ -36,8 +37,8 @@ function RSVP({
   const [hasTriedSubmit, setHasTriedSubmit] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
-  // The translation key of what went wrong while sending
-  const [sendError, setSendError] = useState("");
+  // What went wrong while sending
+  const [sendError, setSendError] = useState<TranslationKey | null>(null);
 
   // From 0 up to the seats left after the guest's own
   const plusOnesRadios = Array.from({ length: maxGuests }, (_, value) => ({
@@ -168,7 +169,7 @@ function RSVP({
     // If there are no errors, proceed with submission
     if (Object.keys(validateForm()).length === 0) {
       setIsSubmitting(true);
-      setSendError("");
+      setSendError(null);
 
       try {
         const result = await sendRsvp(form, weddingId, inviteId);
