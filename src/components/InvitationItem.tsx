@@ -5,6 +5,7 @@ import {
   type InvitationStatus,
   type ManagedInvitation,
 } from "../types/invitation";
+import { type TranslationName } from "../types/language";
 import { type Rsvp } from "../types/rsvp-form";
 import { getInvitationStatus } from "../utils/getInvitationStatus";
 import {
@@ -24,9 +25,11 @@ interface InvitationItemProps {
   onRsvpChange: (inviteId: string, rsvp: Rsvp | null) => void;
 }
 
-// How the last action ended: the text's key in "couple_invitations"
+type TextName = TranslationName<"couple_invitations">;
+
+// How the last action ended
 interface Message {
-  key: string;
+  key: TextName;
   isError?: boolean;
 }
 
@@ -48,7 +51,7 @@ function InvitationItem({
   onRsvpChange,
 }: InvitationItemProps) {
   const { getTranslation } = useLanguage();
-  const text = (key: string) => getTranslation(`couple_invitations.${key}`);
+  const text = (key: TextName) => getTranslation(`couple_invitations.${key}`);
   const labelId = useId();
   const messageRef = useRef<HTMLParagraphElement>(null);
   const [message, setMessage] = useState<Message | null>(null);
@@ -65,7 +68,7 @@ function InvitationItem({
   // Runs one change at a time, shows how it ended and tells if it succeeded
   const run = async (
     change: () => Promise<Message>,
-    errorKey: string,
+    errorKey: TextName,
   ): Promise<boolean> => {
     if (isBusy) return false;
     setIsBusy(true);

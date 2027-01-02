@@ -1,25 +1,28 @@
 import { useState, useEffect } from "react";
 import { LanguageContext } from "./language-context";
 import {
-  type LanguageContextType,
-  type NestedKeyOf,
-  type TranslationStructure,
+  LANGUAGES,
+  type GetTranslation,
+  type Language,
+  type Translations,
 } from "../types/language";
 import en from "../translations/en.json";
 import it from "../translations/it.json";
 
-type Translations = {
-  en: TranslationStructure;
-  it: TranslationStructure;
-};
+// Available languages and their translation files. A key missing from it.json
+// doesn't type-check.
+const translations: Record<Language, Translations> = { it, en };
 
-type LanguageKey = keyof Translations;
-type NestedValue = string | Record<string, unknown>;
+const DEFAULT_LANGUAGE: Language = "it";
 
-// Available languages and their translation files
-const translations = {
-  en,
-  it,
+// The saved value can be anything: an older version or the visitor wrote it
+const readSavedLanguage = (): Language => {
+  try {
+    const saved = localStorage.getItem("selectedLanguage");
+    return LANGUAGES.find((language) => language === saved) ?? DEFAULT_LANGUAGE;
+  } catch {
+    return DEFAULT_LANGUAGE; // the browser blocks storage
+  }
 };
 
 // Language Provider component
@@ -28,17 +31,12 @@ export const LanguageProvider = ({
 }: {
   children: React.ReactNode;
 }) => {
-  // Initialize language from local storage or default to 'it'
-  const [language, setLanguage] = useState(() => {
-    try {
-      return localStorage.getItem("selectedLanguage") || "it";
-    } catch {
-      return "it"; // the browser blocks storage
-    }
-  });
+  const [language, setLanguage] = useState(readSavedLanguage);
 
-  // Update local storage when language changes
+  // Remember the choice, and tell browsers and screen readers which language
+  // the page is in
   useEffect(() => {
+    document.documentElement.lang = language;
     try {
       localStorage.setItem("selectedLanguage", language);
     } catch {
@@ -47,35 +45,15 @@ export const LanguageProvider = ({
   }, [language]);
 
   // Function to get translated text
-  const getTranslation = (
-    keyPath: NestedKeyOf<TranslationStructure>
-  ): string => {
-    const keys = keyPath.split(".");
-    let current: NestedValue = translations[language as LanguageKey];
-
-    for (const key of keys) {
-      if (
-        current &&
-        typeof current === "object" &&
-        Object.prototype.hasOwnProperty.call(current, key)
-      ) {
-        current = current[key as keyof typeof current] as NestedValue;
-      } else {
-        return keyPath;
-      }
-    }
-
-    return String(current);
-  };
-
-  const value: LanguageContextType = {
-    language,
-    setLanguage: (lang: string) => setLanguage(lang as LanguageKey),
-    getTranslation,
+  const getTranslation: GetTranslation = (key) => {
+    const [group, name] = key.split(".");
+    const texts: Record<string, Record<string, string>> =
+      translations[language];
+    return texts[group][name];
   };
 
   return (
-    <LanguageContext.Provider value={value}>
+    <LanguageContext.Provider value={{ language, setLanguage, getTranslation }}>
       {children}
     </LanguageContext.Provider>
   );

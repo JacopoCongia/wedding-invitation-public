@@ -1,6 +1,7 @@
 import { motion } from "motion/react";
 import { Link } from "wouter";
 import { useLanguage } from "../hooks/useLanguage";
+import { type Language } from "../types/language";
 
 // The demo's start page
 function LoginPage() {
@@ -8,7 +9,7 @@ function LoginPage() {
   const { getTranslation, setLanguage } = useLanguage();
 
   // Function to handle language change
-  const handleLanguageChange = (lang: string) => {
+  const handleLanguageChange = (lang: Language) => {
     setLanguage(lang);
   };
 

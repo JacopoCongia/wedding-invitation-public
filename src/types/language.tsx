@@ -1,31 +1,24 @@
-export interface TranslationStructure {
-  login: {
-    welcome_title: string;
-    password_prompt: string;
-    password_placeholder: string;
-    enter_button: string;
-  };
-  header: {
-    about_us: string;
-    location: string;
-    accomodation: string;
-    food: string;
-    dress_code: string;
-    gifts: string;
-    rsvp: string;
-  };
-  guest_view: Record<string, unknown>;
-  couple_view: Record<string, unknown>;
-}
+import type en from "../translations/en.json";
 
-export type NestedKeyOf<T> = {
-  [K in keyof T & string]: T[K] extends object
-    ? `${K}.${NestedKeyOf<T[K]>}`
-    : K;
-}[keyof T & string];
+export const LANGUAGES = ["it", "en"] as const;
+export type Language = (typeof LANGUAGES)[number];
+
+export type Translations = typeof en;
+export type TranslationGroup = keyof Translations;
+
+// The names inside one group of en.json, such as "yes" in "general"
+export type TranslationName<Group extends TranslationGroup> =
+  keyof Translations[Group] & string;
+
+// Every key that exists in en.json, such as "general.yes"
+export type TranslationKey = {
+  [Group in TranslationGroup]: `${Group}.${TranslationName<Group>}`;
+}[TranslationGroup];
+
+export type GetTranslation = (key: TranslationKey) => string;
 
 export interface LanguageContextType {
-  language: string;
-  setLanguage: (lang: string) => void;
-  getTranslation: (keyPath: NestedKeyOf<TranslationStructure>) => string;
+  language: Language;
+  setLanguage: (language: Language) => void;
+  getTranslation: GetTranslation;
 }

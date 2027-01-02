@@ -1,11 +1,8 @@
-import type { NavLink } from "../types/navlinks";
+import { type GetTranslation } from "../types/language";
+import type { NavLink, SectionId } from "../types/navlinks";
 
 export const getNavigationLinks = (
-  getTranslation: (key: string) => string
-): NavLink[] => [
-  { label: getTranslation("header.us"), id: "us" },
-  { label: getTranslation("header.where_and_when"), id: "where_and_when" },
-  { label: getTranslation("header.menu"), id: "menu" },
-  { label: getTranslation("header.gift"), id: "gift" },
-  { label: getTranslation("header.rsvp"), id: "rsvp" },
-];
+  getTranslation: GetTranslation,
+  sections: SectionId[],
+): NavLink[] =>
+  sections.map((id) => ({ label: getTranslation(`header.${id}`), id }));

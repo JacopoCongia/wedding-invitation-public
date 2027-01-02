@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useLanguage } from "../hooks/useLanguage";
 import {
   type InvitationDetails,
+  type InvitationStatus,
   type ManagedInvitation,
 } from "../types/invitation";
 import { type Rsvp } from "../types/rsvp-form";
@@ -37,7 +38,7 @@ function InvitationsTab({
   const newestFirst = [...invitations].sort(
     (a, b) => b.createdAt.getTime() - a.createdAt.getTime(),
   );
-  const countWithStatus = (status: string) =>
+  const countWithStatus = (status: InvitationStatus) =>
     invitations.filter(
       (invitation) =>
         getInvitationStatus(invitation, rsvpsById.get(invitation.id)) ===

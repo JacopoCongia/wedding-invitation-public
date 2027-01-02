@@ -10,7 +10,6 @@
   },
   "login": {
     "welcome_title": "Welcome to Our Wedding!",
-    "password_prompt": "Please select an option to proceed.",
     "guest_button": "Guest View",
     "couple_button": "Couple View"
   },
@@ -63,22 +62,13 @@
     "rsvp_validation_attendance": "Please select if you will attend.",
     "rsvp_validation_menu": "Please select a menu preference.",
     "submit_rsvp": "Submit RSVP",
-    "rsvp_success": "Thank you for your RSVP!",
     "rsvp_error": "There was an error submitting your RSVP. Please try again.",
     "rsvp_error_connection": "We couldn't confirm that your answer arrived. Check your internet, then send it again: it can't be counted twice.",
     "rsvp_error_seats": "The number of seats on this invitation has changed, so we've updated your plus ones. Check them, then send again.",
     "rsvp_message_success": "Your RSVP has been successfully submitted!\nThank you for letting us know.",
     "privacy_note": "We use these details only to plan the wedding: who's coming, what everyone eats and how to reach you. We read them in our private area, and they're stored with Google Firebase. Allergies and dietary needs are optional: we may pass them on to the caterer.",
     "privacy_note_plus_ones": "If you add other guests, please check that they agree.",
-    "privacy_note_demo": "This is a demo: what you type stays in this browser and nobody else receives it.",
-    "sections": {
-      "us_1": "Hi! We're Luca & Giulia. Our story started five years ago with a coffee that turned into countless adventures. From late-night pizza runs to spontaneous weekend trips, we've been partners in laughter, support, and all the little things that make life sweet. ",
-      "us_2": "Now, we're excited to take the next big step—celebrating our love with all of you!",
-      "us_3": "We can't wait to share this special day surrounded by the people who've been part of our journey.",
-      "where_and_when": "We're getting married on June 15, 2024, in the beautiful countryside. The ceremony will take place at 4 PM, followed by a reception filled with love, laughter, and dancing!",
-      "menu": "We've curated a menu that reflects our favorite flavors. From appetizers to desserts, we can't wait for you to indulge in this culinary journey with us!",
-      "gift_registry": "Your presence at our wedding is the greatest gift of all! However, if you wish to honor us with a gift, we've created a registry to help guide you."
-    }
+    "privacy_note_demo": "This is a demo: what you type stays in this browser and nobody else receives it."
   },
   "admin_login": {
     "title": "Couple's sign-in",
@@ -105,9 +95,7 @@
     "total_vegetarian_meals": "Total Vegetarian Meals",
     "no_rsvps": "No RSVPs yet :(",
     "load_error": "We couldn't load the RSVPs and invitations. Check your internet, then try again.",
-    "guest_list": "Guest List",
     "plus_one_column": "Plus Ones",
-    "menu_column": "Menu",
     "attending_column": "Attending",
     "rsvps_tab": "RSVPs",
     "invitations_tab": "Invitations",

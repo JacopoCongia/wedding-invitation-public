@@ -1,22 +1,16 @@
 import { motion } from "motion/react";
+import { type LocalText } from "../types/content";
 
 interface SectionProps {
   id: string;
   title: string;
-  content: string[];
-  picture?: { src: string; alt: string; credit: string };
+  text?: LocalText;
+  picture?: { src: string; alt?: LocalText; credit?: string };
   children?: React.ReactNode;
   dark?: boolean; // Optional prop to determine if the section should have a dark background
 }
 
-function Section({
-  id,
-  title,
-  content,
-  picture,
-  children,
-  dark,
-}: SectionProps) {
+function Section({ id, title, text, picture, children, dark }: SectionProps) {
   return (
     <section
       className={`flex min-h-screen w-full scroll-mt-[59px] flex-col items-center justify-center py-15 ${
@@ -41,15 +35,19 @@ function Section({
             <div className="flex flex-col items-center">
               <img
                 src={picture.src}
-                alt={picture.alt}
+                alt={picture.alt?.paragraphs.join(" ") ?? ""}
+                lang={picture.alt?.language}
                 className="w-full border-[6px] min-[700px]:rounded-xl min-[700px]:border-neutral-50"
               />
-              <p className="self-end text-[0.7rem]">{picture.credit}</p>
+              {picture.credit && (
+                <p className="self-end text-[0.7rem]">{picture.credit}</p>
+              )}
             </div>
           )}
-          {content.map((paragraph, index) => (
+          {text?.paragraphs.map((paragraph, index) => (
             <p
               key={index}
+              lang={text.language}
               className={`px-[1.8em] text-center text-lg min-[600px]:px-0 min-[600px]:text-center`}
             >
               {paragraph}

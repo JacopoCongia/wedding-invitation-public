@@ -21,6 +21,25 @@ await env.withSecurityRulesDisabled(async (context) => {
   const save = (path: string, data: object) =>
     setDoc(doc(db, `weddings/${path}`), data);
 
+  // Typed as in the Firebase console, where "\\n" starts a new paragraph. There
+  // is no picture, and the gift text is only in Italian.
+  await save("local-wedding", {
+    content: {
+      it: {
+        us: "Ciao! Siamo Anna e Marco, una coppia inventata.\\nVi aspettiamo!",
+        where_and_when: "Ci sposiamo il 12 maggio alle 15:30, in riva al lago.",
+        menu: "Piatti della tradizione, anche in versione vegetariana.",
+        gift: "Il regalo più bello è la vostra presenza.",
+      },
+      en: {
+        us: "Hi! We're Anna and Marco, a made-up couple.\\nSee you there!",
+        where_and_when:
+          "We're getting married on May 12 at 3:30 PM, by the lake.",
+        menu: "Traditional dishes, with vegetarian versions.",
+      },
+    },
+  });
+
   await save("local-wedding/admins/couple", {});
   await save("another-wedding/admins/other-couple", {});
 
