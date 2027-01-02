@@ -1,19 +1,10 @@
-@import url("https://fonts.googleapis.com/css2?family=Montserrat:wght@100;200;300;400;500;600;700;800;900&family=Tangerine:wght@400;700&family=Bonheur+Royale&family=Great+Vibes&display=swap");
-
 @import "tailwindcss";
+@import "./fonts/fonts.css";
 
 * {
-  font-family: "Montserrat", sans-serif;
-}
-
-.tangerine-font {
-  font-family: "Tangerine", cursive;
-}
-
-.bonheur-font {
-  font-family: "Bonheur Royale", cursive;
+  font-family: "Montserrat", "Montserrat Fallback", sans-serif;
 }
 
 .great-vibes-font {
-  font-family: "Great Vibes", cursive;
+  font-family: "Great Vibes", "Great Vibes Fallback", cursive;
 }

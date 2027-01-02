@@ -70,3 +70,7 @@ There is no sign-up page. In the Firebase console:
 2. Authentication > Settings > User actions: switch off account creation, so only you can add accounts.
 3. Authentication > Users: add a user with their email and a password, then copy their User UID.
 4. Firestore Database: add a document at `weddings/{VITE_WEDDING_ID}/admins/{User UID}`. It can be empty.
+
+<h3>Fonts:</h3>
+
+Montserrat and Great Vibes, both under the SIL Open Font License (texts in `public/licenses/`). They are served from the site itself, so guests' browsers don't ask Google for them.
